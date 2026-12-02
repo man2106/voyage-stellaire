@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060d">
+<title>Voyage stellaire</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root {
+    --bg: #05060d;
+    --panel: rgba(14, 17, 34, 0.86);
+    --panel-border: rgba(140, 160, 255, 0.18);
+    --text: #e8ebff;
+    --muted: #9aa3c7;
+    --accent: #7fb2ff;
+    --accent-2: #ffcf6b;
+    --good: #7ee0b0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden; -webkit-font-smoothing: antialiased; }
+  #scene { position: fixed; inset: 0; }
+  #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .lbl { position: absolute; transform: translate(8px, -50%); font-size: 11px; color: rgba(220,228,255,0.75);
+    white-space: nowrap; text-shadow: 0 0 4px #000, 0 0 2px #000; pointer-events: auto; cursor: pointer; }
+  .lbl.sel { color: var(--accent-2); font-weight: 600; font-size: 13px; }
+  .lbl.origin { color: var(--good); font-weight: 600; font-size: 13px; }
+  .lbl.dim { opacity: 0.35; }
+
+  header { position: fixed; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    display: flex; align-items: center; gap: 10px; pointer-events: none; }
+  header h1 { margin: 0; font-size: 17px; letter-spacing: 0.04em; font-weight: 650; }
+  header h1 span { color: var(--accent-2); }
+  header .tools { margin-left: auto; display: flex; gap: 6px; pointer-events: auto; }
+
+  button, select, input { font: inherit; color: var(--text); }
+  .chip { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 999px; padding: 6px 12px;
+    font-size: 13px; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+
+  #panel { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 360px; max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 90px); overflow-y: auto; background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 16px; padding: 14px 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  #panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+  #panel h2:first-child { margin-top: 0; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; min-width: 0; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 11px; color: var(--muted); }
+  select, input[type=search] { background: rgba(255,255,255,0.06); border: 1px solid var(--panel-border); border-radius: 10px;
+    padding: 8px 10px; font-size: 14px; width: 100%; }
+  select option { background: #11142a; }
+  .swap { flex: 0 0 auto; background: none; border: none; font-size: 18px; cursor: pointer; padding: 18px 2px 0; color: var(--muted); }
+
+  .card { background: rgba(255,255,255,0.04); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+  .card .name { font-size: 16px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; box-shadow: 0 0 8px currentColor; }
+  .card .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card .desc { font-size: 13px; margin-top: 6px; line-height: 1.4; }
+  .card .planets { font-size: 12px; margin-top: 6px; color: var(--good); }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .stat { background: rgba(255,255,255,0.04); border-radius: 12px; padding: 8px 10px; }
+  .stat .k { font-size: 11px; color: var(--muted); }
+  .stat .v { font-size: 17px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat .s { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .stat.wide { grid-column: 1 / -1; }
+
+  .speed-note { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  .go { width: 100%; margin-top: 12px; padding: 12px; border-radius: 12px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #5d8dff, #9b6bff); font-weight: 650; font-size: 15px; color: white; }
+  .go:disabled { opacity: 0.4; cursor: default; }
+
+  #hud { position: fixed; top: calc(56px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--panel);
+    border: 1px solid var(--panel-border); border-radius: 14px; padding: 8px 14px; display: none; gap: 18px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-variant-numeric: tabular-nums; }
+  #hud.on { display: flex; }
+  #hud .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+  #hud .v { font-size: 15px; font-weight: 650; }
+  #hudBar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent-2); border-radius: 2px; }
+
+  #hint { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted);
+    max-width: 260px; text-align: right; pointer-events: none; }
+  .collapse { display: none; }
+
+  @media (max-width: 640px) {
+    #panel { left: 8px; right: 8px; width: auto; max-width: none; bottom: calc(8px + env(safe-area-inset-bottom));
+      max-height: 46vh; border-radius: 16px; padding: 12px 14px; }
+    #panel.min .body { display: none; }
+    .collapse { display: block; position: absolute; right: 10px; top: 8px; background: none; border: none; color: var(--muted);
+      font-size: 18px; cursor: pointer; }
+    #hint { display: none; }
+    header h1 { font-size: 15px; }
+    #hud { gap: 12px; padding: 6px 10px; width: calc(100vw - 16px); justify-content: space-between; }
+    #hud .v { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="labels"></div>
+
+<header>
+  <h1>Voyage <span>stellaire</span></h1>
+  <div class="tools">
+    <button class="chip on" id="btnScale" title="Échelle compressée pour voir les étoiles lointaines">Échelle log</button>
+    <button class="chip" id="btnGrid">Grille</button>
+  </div>
+</header>
+
+<div id="hud">
+  <div><div class="k">Temps sur Terre</div><div class="v" id="hudEarth">0</div></div>
+  <div><div class="k">Temps à bord</div><div class="v" id="hudShip">0</div></div>
+  <div><div class="k">Parcouru</div><div class="v" id="hudDist">0</div></div>
+  <div><div class="k">Vitesse</div><div class="v" id="hudSpeed">0</div></div>
+  <div id="hudBar"></div>
+</div>
+
+<div id="panel">
+  <button class="collapse" id="btnCollapse" aria-label="Réduire">▾</button>
+  <h2>Itinéraire</h2>
+  <div class="body">
+    <div class="row">
+      <div class="field"><label for="selOrigin">Départ</label><select id="selOrigin"></select></div>
+      <button class="swap" id="btnSwap" title="Inverser">⇄</button>
+      <div class="field"><label for="selDest">Destination</label><select id="selDest"></select></div>
+    </div>
+
+    <div id="destCard"></div>
+
+    <h2>Propulsion</h2>
+    <select id="selSpeed"></select>
+    <div id="customSpeed" style="display:none; margin-top:8px">
+      <input type="range" id="rngSpeed" min="0" max="1000" value="500">
+    </div>
+    <div class="speed-note" id="speedNote"></div>
+
+    <h2>Le voyage</h2>
+    <div class="stats" id="stats"></div>
+
+    <button class="go" id="btnGo">Lancer le voyage</button>
+  </div>
+</div>
+
+<div id="hint">Glisse pour tourner, pince ou molette pour zoomer. Touche une étoile pour en faire ta destination.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ---------- Données : étoiles réelles (distance en années-lumière, AD en heures, Déc en degrés) ----------
+const STARS = [
+  { n: "Soleil", d: 0, ra: 0, dec: 0, t: "G2V", desc: "Notre étoile. Point de départ de tous les voyages.", p: "8 planètes" },
+  { n: "Proxima du Centaure", d: 4.24, ra: 14.495, dec: -62.68, t: "M5.5V", desc: "Naine rouge, l'étoile la plus proche du Soleil.", p: "Proxima b (zone habitable), Proxima d" },
+  { n: "Alpha du Centaure A", d: 4.37, ra: 14.660, dec: -60.83, t: "G2V", desc: "Jumelle du Soleil, en couple avec Alpha Centauri B." },
+  { n: "Étoile de Barnard", d: 5.96, ra: 17.963, dec: 4.69, t: "M4V", desc: "Naine rouge à fort mouvement propre.", p: "4 petites planètes rocheuses" },
+  { n: "Wolf 359", d: 7.86, ra: 10.941, dec: 7.01, t: "M6V", desc: "Une des étoiles les moins lumineuses connues." },
+  { n: "Lalande 21185", d: 8.31, ra: 11.055, dec: 35.97, t: "M2V", desc: "Naine rouge visible aux jumelles.", p: "2 planètes" },
+  { n: "Sirius", d: 8.60, ra: 6.752, dec: -16.72, t: "A1V", desc: "L'étoile la plus brillante du ciel nocturne, accompagnée de la naine blanche Sirius B." },
+  { n: "Luyten 726-8", d: 8.73, ra: 1.648, dec: -17.95, t: "M5.5V", desc: "Système double de naines rouges, dont UV Ceti, étoile à éruptions." },
+  { n: "Ross 154", d: 9.70, ra: 18.828, dec: -23.84, t: "M3.5V", desc: "Naine rouge du Sagittaire." },
+  { n: "Ross 248", d: 10.3, ra: 23.698, dec: 44.18, t: "M5.5V", desc: "Elle sera l'étoile la plus proche du Soleil dans environ 36 000 ans." },
+  { n: "Epsilon Eridani", d: 10.47, ra: 3.549, dec: -9.46, t: "K2V", desc: "Jeune étoile entourée de disques de débris.", p: "Epsilon Eridani b (géante gazeuse)" },
+  { n: "Lacaille 9352", d: 10.7, ra: 23.097, dec: -35.85, t: "M0.5V", desc: "Naine rouge du Poisson austral.", p: "2 super-Terres" },
+  { n: "Ross 128", d: 11.0, ra: 11.795, dec: 0.80, t: "M4V", desc: "Naine rouge calme, peu d'éruptions.", p: "Ross 128 b (tempérée)" },
+  { n: "61 du Cygne", d: 11.4, ra: 21.115, dec: 38.75, t: "K5V", desc: "Première étoile dont on a mesuré la distance (Bessel, 1838)." },
+  { n: "Procyon", d: 11.46, ra: 7.655, dec: 5.22, t: "F5IV", desc: "Étoile brillante du Petit Chien, avec une naine blanche compagne." },
+  { n: "Struve 2398", d: 11.5, ra: 18.713, dec: 59.63, t: "M3V", desc: "Couple de naines rouges du Dragon.", p: "2 planètes" },
+  { n: "Groombridge 34", d: 11.6, ra: 0.305, dec: 44.02, t: "M1.5V", desc: "Couple de naines rouges d'Andromède.", p: "2 planètes" },
+  { n: "Epsilon Indi", d: 11.87, ra: 22.054, dec: -56.79, t: "K5V", desc: "Accompagnée de deux naines brunes.", p: "Epsilon Indi Ab (géante froide photographiée)" },
+  { n: "Tau Ceti", d: 11.91, ra: 1.734, dec: -15.94, t: "G8V", desc: "Proche cousine du Soleil, cible classique de la science-fiction.", p: "4 planètes candidates" },
+  { n: "Gliese 1061", d: 11.98, ra: 3.599, dec: -44.51, t: "M5.5V", desc: "Petite naine rouge de l'Horloge.", p: "3 planètes, dont 2 tempérées" },
+  { n: "Étoile de Luyten", d: 12.35, ra: 7.461, dec: 5.23, t: "M3.5V", desc: "Naine rouge du Petit Chien.", p: "Gliese 273 b (zone habitable)" },
+  { n: "Étoile de Teegarden", d: 12.5, ra: 2.889, dec: 16.88, t: "M7V", desc: "Minuscule naine rouge découverte en 2003.", p: "3 planètes, dont 2 tempérées" },
+  { n: "Étoile de Kapteyn", d: 12.83, ra: 5.194, dec: -45.02, t: "M1V", desc: "Étoile très ancienne du halo galactique." },
+  { n: "Kruger 60", d: 13.07, ra: 22.466, dec: 57.70, t: "M3V", desc: "Couple de naines rouges de Céphée." },
+  { n: "Altaïr", d: 16.73, ra: 19.846, dec: 8.87, t: "A7V", desc: "Tourne si vite sur elle-même qu'elle est aplatie." },
+  { n: "Gliese 581", d: 20.5, ra: 15.322, dec: -7.72, t: "M3V", desc: "Naine rouge de la Balance.", p: "3 planètes" },
+  { n: "Gliese 667 C", d: 23.6, ra: 17.311, dec: -34.99, t: "M1.5V", desc: "Membre d'un système triple du Scorpion.", p: "Plusieurs planètes, dont Gliese 667 Cc (tempérée)" },
+  { n: "Véga", d: 25.04, ra: 18.616, dec: 38.78, t: "A0V", desc: "Ancienne étoile polaire et référence de magnitude." },
+  { n: "Fomalhaut", d: 25.1, ra: 22.961, dec: -29.62, t: "A3V", desc: "Entourée d'un grand anneau de poussières." },
+  { n: "Pollux", d: 33.8, ra: 7.755, dec: 28.03, t: "K0III", desc: "Géante orange des Gémeaux.", p: "Pollux b (géante gazeuse)" },
+  { n: "Arcturus", d: 36.7, ra: 14.261, dec: 19.18, t: "K1.5III", desc: "Géante rouge, la plus brillante de l'hémisphère nord." },
+  { n: "TRAPPIST-1", d: 40.7, ra: 23.108, dec: -5.04, t: "M8V", desc: "Ultra-froide naine rouge du Verseau.", p: "7 planètes rocheuses, dont 3 en zone habitable" },
+  { n: "55 du Cancer", d: 41.0, ra: 8.882, dec: 28.33, t: "K0IV", desc: "Système double du Cancer.", p: "5 planètes, dont 55 Cnc e (planète de lave)" },
+  { n: "Capella", d: 42.9, ra: 5.278, dec: 46.00, t: "G3III", desc: "Couple de géantes jaunes du Cocher." },
+  { n: "51 Pegasi", d: 50.6, ra: 22.958, dec: 20.77, t: "G2IV", desc: "Première exoplanète découverte autour d'une étoile comme le Soleil (1995).", p: "51 Pegasi b (Jupiter chaud)" },
+  { n: "Castor", d: 51, ra: 7.577, dec: 31.89, t: "A1V", desc: "Système de six étoiles des Gémeaux." },
+  { n: "Aldébaran", d: 65.3, ra: 4.599, dec: 16.51, t: "K5III", desc: "L'œil rouge du Taureau." },
+  { n: "Régulus", d: 79, ra: 10.140, dec: 11.97, t: "B8IV", desc: "Le cœur du Lion." },
+  { n: "Achernar", d: 139, ra: 1.628, dec: -57.24, t: "B6V", desc: "L'étoile la plus aplatie connue." },
+  { n: "Spica", d: 250, ra: 13.420, dec: -11.16, t: "B1V", desc: "Couple d'étoiles bleues chaudes de la Vierge." },
+  { n: "Canopus", d: 310, ra: 6.399, dec: -52.70, t: "A9II", desc: "Deuxième étoile la plus brillante du ciel." },
+  { n: "Étoile polaire", d: 433, ra: 2.530, dec: 89.26, t: "F7Ib", desc: "Indique le nord céleste." },
+  { n: "Bételgeuse", d: 548, ra: 5.919, dec: 7.41, t: "M1Ia", desc: "Supergéante rouge d'Orion qui explosera un jour en supernova." },
+  { n: "Antarès", d: 550, ra: 16.490, dec: -26.43, t: "M1.5Iab", desc: "Le cœur rouge du Scorpion." },
+  { n: "Kepler-186", d: 580, ra: 19.906, dec: 43.95, t: "M1V", desc: "Naine rouge du Cygne.", p: "Kepler-186 f, première planète de taille terrestre en zone habitable" },
+  { n: "Rigel", d: 860, ra: 5.242, dec: -8.20, t: "B8Ia", desc: "Supergéante bleue, pied d'Orion." },
+  { n: "Deneb", d: 2600, ra: 20.690, dec: 45.28, t: "A2Ia", desc: "Une des étoiles les plus lumineuses de la galaxie." },
+];
+
+const SPEEDS = [
+  { id: "voyager", n: "Voyager 1 (17 km/s)", kms: 17, note: "La sonde la plus lointaine jamais lancée, partie en 1977." },
+  { id: "parker", n: "Sonde solaire Parker (190 km/s)", kms: 190, note: "L'objet le plus rapide construit par l'humanité, au plus près du Soleil." },
+  { id: "starshot", n: "Breakthrough Starshot (20 % de c)", beta: 0.2, note: "Projet de voiles légères poussées par laser vers Alpha du Centaure." },
+  { id: "half", n: "Moitié de la lumière (50 % de c)", beta: 0.5 },
+  { id: "c90", n: "90 % de la vitesse de la lumière", beta: 0.9 },
+  { id: "c99", n: "99 % de la vitesse de la lumière", beta: 0.99 },
+  { id: "c9999", n: "99,99 % de la vitesse de la lumière", beta: 0.9999 },
+  { id: "g1", n: "Fusée à 1 g (accélère puis freine)", g: 1, note: "Accélère à 1 g (gravité terrestre, confortable pour l'équipage) jusqu'à mi-chemin, puis freine. La vitesse approche celle de la lumière sur les longs trajets." },
+  { id: "custom", n: "Vitesse personnalisée…", custom: true },
+];
+
+const C_KMS = 299792.458;
+const LY_KM = 9.4607e12;
+const G_LY_YR2 = 1.0323; // 1 g en années-lumière par an²
+
+// ---------- Utilitaires ----------
+function starColor(t) {
+  const c = t[0];
+  return { O: 0x9bb0ff, B: 0xaabfff, A: 0xcad7ff, F: 0xf8f7ff, G: 0xfff1c8, K: 0xffd2a1, M: 0xffb07a }[c] || 0xffffff;
+}
+function starSize(t) {
+  const lum = t.replace(/^[A-Z][0-9.]*/, "");
+  if (/^I(a|b)/.test(lum)) return 2.4;
+  if (/^II/.test(lum)) return 1.8;
+  return { O: 1.6, B: 1.5, A: 1.4, F: 1.25, G: 1.15, K: 1.0, M: 0.8 }[t[0]] || 1;
+}
+function typeName(t) {
+  const lum = t.replace(/^[A-Z][0-9.]*/, "");
+  const cls = { O: "bleue", B: "bleu-blanc", A: "blanche", F: "jaune-blanc", G: "jaune", K: "orange", M: "rouge" }[t[0]];
+  let kind = "étoile";
+  if (/^Ia|^Ib|^Iab/.test(lum)) kind = "supergéante";
+  else if (/^II/.test(lum) && !/^III/.test(lum)) kind = "géante lumineuse";
+  else if (/^III/.test(lum)) kind = "géante";
+  else if (/^IV/.test(lum)) kind = "sous-géante";
+  else if (/^V/.test(lum)) kind = t[0] === "M" ? "naine" : "étoile";
+  return `${kind} ${cls} (${t})`;
+}
+const fmtNum = (x, d = 0) => x.toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+function fmtYears(y) {
+  if (!isFinite(y)) return "∞";
+  if (y < 1 / 365) return fmtNum(y * 365 * 24, 1) + " h";
+  if (y < 1) return fmtNum(y * 365, 0) + " jours";
+  if (y < 10) return fmtNum(y, 1) + " ans";
+  if (y < 1e6) return fmtNum(y, 0) + " ans";
+  if (y < 1e9) return fmtNum(y / 1e6, 1) + " millions d'années";
+  return fmtNum(y / 1e9, 1) + " milliards d'années";
+}
+function fmtYearsShort(y) {
+  if (y < 1) return fmtNum(y * 365, 0) + " j";
+  if (y < 100) return fmtNum(y, 1) + " ans";
+  if (y < 1e6) return fmtNum(y, 0) + " ans";
+  return fmtNum(y / 1e6, 2) + " M ans";
+}
+function fmtLy(d) { return d < 10 ? fmtNum(d, 2) : d < 100 ? fmtNum(d, 1) : fmtNum(d, 0); }
+function fmtSpeed(beta) {
+  if (beta < 0.01) return fmtNum(beta * C_KMS, 0) + " km/s";
+  if (beta > 0.9999) return fmtNum(beta * 100, 4) + " % c";
+  return fmtNum(beta * 100, beta > 0.99 ? 2 : 1) + " % c";
+}
+
+// Position réelle (années-lumière), repère équatorial, y = nord céleste
+function realPos(s) {
+  const a = s.ra * 15 * Math.PI / 180, dd = s.dec * Math.PI / 180;
+  return new THREE.Vector3(s.d * Math.cos(dd) * Math.cos(a), s.d * Math.sin(dd), -s.d * Math.cos(dd) * Math.sin(a));
+}
+let logScale = true;
+function mapRadius(d) { return logScale ? 14 * Math.log2(1 + d) : d; }
+function scenePos(real) {
+  const d = real.length();
+  if (d === 0) return new THREE.Vector3();
+  return real.clone().multiplyScalar(mapRadius(d) / d);
+}
+
+// ---------- Physique du voyage ----------
+function speedProfile() {
+  const sp = SPEEDS.find(s => s.id === selSpeed.value);
+  if (sp.custom) {
+    // curseur logarithmique : de 10 km/s à 99,9999 % de c
+    const u = rngSpeed.value / 1000;
+    const minB = 10 / C_KMS, maxGap = 1e-6;
+    let beta;
+    if (u < 0.6) beta = minB * Math.pow(0.5 / minB, u / 0.6);
+    else beta = 1 - 0.5 * Math.pow(maxGap / 0.5, (u - 0.6) / 0.4);
+    return { mode: "const", beta };
+  }
+  if (sp.g) return { mode: "accel", a: sp.g * G_LY_YR2 };
+  return { mode: "const", beta: sp.beta ?? sp.kms / C_KMS };
+}
+function computeTrip(dist, prof) {
+  if (prof.mode === "const") {
+    const b = prof.beta, gamma = 1 / Math.sqrt(1 - b * b);
+    const earth = dist / b;
+    return { earth, ship: earth / gamma, peak: b, gamma };
+  }
+  const a = prof.a, D = dist / 2;
+  const tHalf = Math.sqrt(D * D + 2 * D / a);
+  const tauHalf = Math.acosh(a * D + 1) / a;
+  const peak = Math.tanh(a * tauHalf);
+  return { earth: 2 * tHalf, ship: 2 * tauHalf, peak, gamma: 1 / Math.sqrt(1 - peak * peak) };
+}
+// état à l'instant t (temps terrestre, années) : distance parcourue, temps à bord, vitesse
+function tripState(dist, prof, trip, t) {
+  if (prof.mode === "const") {
+    return { x: prof.beta * t, tau: t / trip.gamma, beta: prof.beta };
+  }
+  const a = prof.a, tH = trip.earth / 2;
+  const leg = (tt) => {
+    const x = (Math.sqrt(1 + (a * tt) ** 2) - 1) / a;
+    const tau = Math.asinh(a * tt) / a;
+    const beta = (a * tt) / Math.sqrt(1 + (a * tt) ** 2);
+    return { x, tau, beta };
+  };
+  if (t <= tH) return leg(t);
+  const back = leg(trip.earth - t);
+  return { x: dist - back.x, tau: trip.ship - back.tau, beta: back.beta };
+}
+
+// ---------- Scène 3D ----------
+const container = document.getElementById("scene");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+container.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05060d);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 20000);
+camera.position.set(60, 45, 90);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 2;
+controls.maxDistance = 4000;
+
+// Texture d'étoile (halo doux)
+function glowTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(0.18, "rgba(255,255,255,0.85)");
+  grd.addColorStop(0.45, "rgba(255,255,255,0.18)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const GLOW = glowTexture();
+
+// Fond d'étoiles lointaines
+{
+  const n = 4000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = 6000;
+    const s = Math.sqrt(1 - u * u);
+    pos.set([r * s * Math.cos(th), r * u, r * s * Math.sin(th)], i * 3);
+    const c = new THREE.Color().setHSL(0.6 - Math.random() * 0.5, 0.3, 0.55 + Math.random() * 0.4);
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.7 })));
+}
+
+// Grille et anneaux de distance
+const gridGroup = new THREE.Group();
+scene.add(gridGroup);
+function buildGrid() {
+  gridGroup.clear();
+  const rings = [5, 10, 20, 50, 100, 500, 1000, 2500];
+  rings.forEach(d => {
+    const r = mapRadius(d);
+    const pts = [];
+    for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: 0x3a4a8a, transparent: true, opacity: 0.35 }));
+    line.userData.ringLy = d;
+    gridGroup.add(line);
+  });
+}
+let gridVisible = false;
+
+// Étoiles
+const starGroup = new THREE.Group();
+scene.add(starGroup);
+const labelsEl = document.getElementById("labels");
+STARS.forEach((s, i) => {
+  s.real = realPos(s);
+  s.color = starColor(s.t);
+  const mat = new THREE.SpriteMaterial({ map: GLOW, color: s.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const sp = new THREE.Sprite(mat);
+  sp.userData.idx = i;
+  s.sprite = sp;
+  starGroup.add(sp);
+  // tige verticale vers le plan galactique de référence (plan équatorial)
+  s.stem = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+    new THREE.LineBasicMaterial({ color: 0x3a4a8a, transparent: true, opacity: 0.25 }));
+  gridGroup.add(s.stem);
+  const lbl = document.createElement("div");
+  lbl.className = "lbl"; lbl.textContent = s.n;
+  lbl.addEventListener("click", () => setDest(i));
+  labelsEl.appendChild(lbl);
+  s.label = lbl;
+});
+function layoutStars() {
+  STARS.forEach(s => {
+    s.pos = scenePos(s.real);
+    s.sprite.position.copy(s.pos);
+    const base = logScale ? 3.2 : 1.6;
+    const k = s.n === "Soleil" ? 1.3 : starSize(s.t);
+    s.sprite.scale.setScalar(base * k);
+    s.sprite.userData.baseScale = base * k;
+    const g = s.stem.geometry;
+    g.setFromPoints([s.pos.clone(), new THREE.Vector3(s.pos.x, 0, s.pos.z)]);
+  });
+  buildGrid();
+  gridGroup.children.forEach(c => { c.visible = gridVisible; });
+}
+layoutStars();
+
+// Trajet + vaisseau
+let routeLine = null;
+const shipMat = new THREE.SpriteMaterial({ map: GLOW, color: 0xffcf6b, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const ship = new THREE.Sprite(shipMat);
+ship.scale.setScalar(2.2);
+ship.visible = false;
+scene.add(ship);
+const trailGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xffcf6b }));
+trail.visible = false;
+scene.add(trail);
+
+// ---------- Interface ----------
+const selOrigin = document.getElementById("selOrigin");
+const selDest = document.getElementById("selDest");
+const selSpeed = document.getElementById("selSpeed");
+const rngSpeed = document.getElementById("rngSpeed");
+const sorted = STARS.map((s, i) => i).sort((a, b) => STARS[a].d - STARS[b].d);
+sorted.forEach(i => {
+  const s = STARS[i];
+  const txt = s.d ? `${s.n} · ${fmtLy(s.d)} al` : s.n;
+  selOrigin.add(new Option(txt, i));
+  selDest.add(new Option(txt, i));
+});
+SPEEDS.forEach(s => selSpeed.add(new Option(s.n, s.id)));
+selSpeed.value = "c90";
+
+let origin = 0, dest = 1;
+selOrigin.value = origin; selDest.value = dest;
+
+function setDest(i) {
+  if (i === origin) return;
+  dest = i; selDest.value = i; stopTrip(); update(true);
+}
+selOrigin.onchange = () => { origin = +selOrigin.value; if (origin === dest) { dest = origin === 0 ? 1 : 0; selDest.value = dest; } stopTrip(); update(true); };
+selDest.onchange = () => { dest = +selDest.value; if (origin === dest) { origin = dest === 0 ? 1 : 0; selOrigin.value = origin; } stopTrip(); update(true); };
+document.getElementById("btnSwap").onclick = () => { [origin, dest] = [dest, origin]; selOrigin.value = origin; selDest.value = dest; stopTrip(); update(true); };
+selSpeed.onchange = () => { document.getElementById("customSpeed").style.display = selSpeed.value === "custom" ? "block" : "none"; stopTrip(); update(); };
+rngSpeed.oninput = () => { stopTrip(); update(); };
+document.getElementById("btnScale").onclick = (e) => {
+  logScale = !logScale; e.target.classList.toggle("on", logScale);
+  e.target.textContent = logScale ? "Échelle log" : "Échelle réelle";
+  layoutStars(); stopTrip(); update(true);
+};
+document.getElementById("btnGrid").onclick = (e) => {
+  gridVisible = !gridVisible; e.target.classList.toggle("on", gridVisible);
+  gridGroup.children.forEach(c => { c.visible = gridVisible; });
+};
+document.getElementById("btnCollapse").onclick = (e) => {
+  const p = document.getElementById("panel"); p.classList.toggle("min");
+  e.target.textContent = p.classList.contains("min") ? "▴" : "▾";
+};
+
+function distance(a, b) { return STARS[a].real.distanceTo(STARS[b].real); }
+
+function update(refocus) {
+  const A = STARS[origin], B = STARS[dest];
+  const dist = distance(origin, dest);
+  const prof = speedProfile();
+  const trip = computeTrip(dist, prof);
+  const hex = "#" + B.color.toString(16).padStart(6, "0");
+
+  document.getElementById("destCard").innerHTML = `
+    <div class="card">
+      <div class="name"><span class="dot" style="background:${hex};color:${hex}"></span>${B.n}</div>
+      <div class="meta">${typeName(B.t)} · à ${fmtLy(B.d)} al du Soleil</div>
+      <div class="desc">${B.desc}</div>
+      ${B.p ? `<div class="planets">🪐 ${B.p}</div>` : ""}
+    </div>`;
+
+  const sp = SPEEDS.find(s => s.id === selSpeed.value);
+  let note = sp.note || "";
+  if (sp.custom) note = `Vitesse choisie : <b>${fmtSpeed(prof.beta)}</b>${prof.beta < 0.01 ? ` (${fmtNum(prof.beta * 100, 4)} % de c)` : ""}`;
+  document.getElementById("speedNote").innerHTML = note;
+
+  const lightNote = `La lumière met ${fmtYears(dist)} à faire ce trajet.`;
+  const gens = trip.ship / 25;
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><div class="k">Distance</div><div class="v">${fmtLy(dist)} al</div><div class="s">${fmtNum(dist * LY_KM / 1e12, 1)} mille milliards de km</div></div>
+    <div class="stat"><div class="k">${prof.mode === "accel" ? "Vitesse max" : "Vitesse"}</div><div class="v">${fmtSpeed(trip.peak)}</div><div class="s">${trip.gamma > 1.01 ? "temps ralenti ×" + fmtNum(trip.gamma, 1) : "pas d'effet relativiste notable"}</div></div>
+    <div class="stat"><div class="k">Temps sur Terre</div><div class="v">${fmtYears(trip.earth)}</div><div class="s">arrivée en ${trip.earth < 1e6 ? fmtNum(2026 + trip.earth, 0) : "un futur lointain"}</div></div>
+    <div class="stat"><div class="k">Temps à bord</div><div class="v">${fmtYears(trip.ship)}</div><div class="s">${gens > 3 ? "≈ " + fmtNum(gens, 0) + " générations" : trip.ship < 1 ? "un voyage express" : "faisable en une vie"}</div></div>
+    <div class="stat wide"><div class="s">${lightNote}</div></div>`;
+
+  // Ligne de trajet
+  if (routeLine) scene.remove(routeLine);
+  const g = new THREE.BufferGeometry().setFromPoints([A.pos, B.pos]);
+  routeLine = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0x7fb2ff, dashSize: 1.2, gapSize: 0.8, transparent: true, opacity: 0.8 }));
+  routeLine.computeLineDistances();
+  scene.add(routeLine);
+
+  STARS.forEach((s, i) => {
+    s.label.classList.toggle("sel", i === dest);
+    s.label.classList.toggle("origin", i === origin);
+  });
+  if (refocus) focusOn(A.pos.clone().add(B.pos).multiplyScalar(0.5), A.pos.distanceTo(B.pos));
+}
+
+// Transition douce de la caméra
+let camAnim = null;
+function focusOn(target, span) {
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const dist = Math.max(span * 1.4, 18);
+  camAnim = { t0: performance.now(), dur: 900,
+    fromT: controls.target.clone(), toT: target.clone(),
+    fromP: camera.position.clone(), toP: target.clone().add(dir.multiplyScalar(dist)) };
+}
+
+// ---------- Voyage animé ----------
+let tripAnim = null;
+const hud = document.getElementById("hud");
+const btnGo = document.getElementById("btnGo");
+btnGo.onclick = () => tripAnim ? stopTrip() : startTrip();
+function startTrip() {
+  const dist = distance(origin, dest);
+  const prof = speedProfile();
+  const trip = computeTrip(dist, prof);
+  tripAnim = { t0: performance.now(), dur: Math.min(14000, 6000 + dist * 60), dist, prof, trip,
+    from: STARS[origin].pos.clone(), to: STARS[dest].pos.clone(), fromR: STARS[origin].real.clone(), toR: STARS[dest].real.clone() };
+  ship.visible = trail.visible = true;
+  hud.classList.add("on");
+  btnGo.textContent = "Arrêter";
+  if (innerWidth <= 640) { document.getElementById("panel").classList.add("min"); document.getElementById("btnCollapse").textContent = "▴"; }
+  focusOn(tripAnim.from.clone().lerp(tripAnim.to, 0.5), tripAnim.from.distanceTo(tripAnim.to));
+}
+function stopTrip() {
+  tripAnim = null; ship.visible = trail.visible = false; hud.classList.remove("on");
+  btnGo.textContent = "Lancer le voyage";
+}
+function stepTrip(now) {
+  const T = tripAnim;
+  const u = Math.min(1, (now - T.t0) / T.dur);
+  const t = u * T.trip.earth;
+  const st = tripState(T.dist, T.prof, T.trip, t);
+  const f = T.dist ? Math.min(1, st.x / T.dist) : 1;
+  // la position suit la ligne réelle, projetée dans l'échelle courante
+  const real = T.fromR.clone().lerp(T.toR, f);
+  const p = logScale ? scenePos(real) : real;
+  // en échelle log, on reste sur le segment visible pour plus de clarté
+  const onLine = T.from.clone().lerp(T.to, f);
+  ship.position.copy(logScale ? onLine : p);
+  ship.scale.setScalar(2 + Math.sin(now / 120) * 0.4);
+  trailGeo.setFromPoints([T.from, ship.position.clone()]);
+  document.getElementById("hudEarth").textContent = fmtYearsShort(t);
+  document.getElementById("hudShip").textContent = fmtYearsShort(st.tau);
+  document.getElementById("hudDist").textContent = fmtLy(st.x) + " al";
+  document.getElementById("hudSpeed").textContent = fmtSpeed(Math.max(st.beta, 0));
+  document.getElementById("hudBar").style.width = (u * 100) + "%";
+  if (u >= 1) {
+    tripAnim = null;
+    btnGo.textContent = "Relancer le voyage";
+    setTimeout(() => { if (!tripAnim) { ship.visible = trail.visible = false; } }, 2500);
+  }
+}
+
+// ---------- Sélection par clic / toucher ----------
+const ray = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let downAt = null;
+renderer.domElement.addEventListener("pointerdown", e => { downAt = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return;
+  // choisir l'étoile la plus proche du point touché, à l'écran
+  let best = -1, bestD = 28;
+  STARS.forEach((s, i) => {
+    const p = s.pos.clone().project(camera);
+    if (p.z > 1) return;
+    const x = (p.x + 1) / 2 * innerWidth, y = (1 - p.y) / 2 * innerHeight;
+    const d = Math.hypot(x - e.clientX, y - e.clientY);
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  if (best >= 0) setDest(best);
+});
+
+// ---------- Boucle ----------
+function placeLabels() {
+  const w = innerWidth, h = innerHeight;
+  const camDist = camera.position.distanceTo(controls.target);
+  STARS.forEach((s, i) => {
+    const p = s.pos.clone().project(camera);
+    const vis = p.z < 1 && p.x > -1.1 && p.x < 1.1 && p.y > -1.1 && p.y < 1.1;
+    if (!vis) { s.label.style.display = "none"; return; }
+    s.label.style.display = "block";
+    s.label.style.left = ((p.x + 1) / 2 * w) + "px";
+    s.label.style.top = ((1 - p.y) / 2 * h) + "px";
+    // atténuer les étiquettes lointaines pour limiter l'encombrement
+    const far = camera.position.distanceTo(s.pos) > camDist * 1.6;
+    s.label.classList.toggle("dim", far && i !== origin && i !== dest);
+  });
+}
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (camAnim) {
+    const k = Math.min(1, (now - camAnim.t0) / camAnim.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    controls.target.lerpVectors(camAnim.fromT, camAnim.toT, e);
+    camera.position.lerpVectors(camAnim.fromP, camAnim.toP, e);
+    if (k >= 1) camAnim = null;
+  }
+  if (tripAnim) stepTrip(now);
+  // pulsation douce des étoiles sélectionnées
+  STARS.forEach((s, i) => {
+    const b = s.sprite.userData.baseScale;
+    s.sprite.scale.setScalar(i === dest || i === origin ? b * (1.35 + 0.12 * Math.sin(now / 300)) : b);
+  });
+  controls.update();
+  renderer.render(scene, camera);
+  placeLabels();
+}
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+update(true);
+requestAnimationFrame(loop);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
