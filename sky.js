@@ -365,6 +365,8 @@
       skyGroup.add(o.sprite);
       o.label = document.createElement("div");
       o.label.className = "lbl sky dso"; o.label.textContent = o.name; o.label.style.display = "none";
+      o.key = o.app ? "star:" + STARS.indexOf(o.app) : o.milky ? "" : "dso:" + list.indexOf(o);
+      if (o.key) o.label.dataset.key = o.key;
       labelsEl.appendChild(o.label);
     });
     dsoList = list;
@@ -476,7 +478,7 @@
         const ang = hash01(k * 3.1 + i * 7.7) * 6.283;
         const off = e1.clone().multiplyScalar(Math.cos(ang)).add(e2.clone().multiplyScalar(0.75 * Math.sin(ang)).addScaledVector(head, 0.66 * Math.sin(ang)));
         planets.push({ name: p.n, real: s.real.clone().addScaledVector(off.normalize(), p.a / AU), mag: 31 - 1.3 * Math.log10(Math.max(p.m || 1, 0.05)),
-          temp: (p.m || 1) > 50 ? 4800 : 6000, kind: "exoplanète" });
+          temp: (p.m || 1) > 50 ? 4800 : 6000, kind: "exoplanète", key: `exo:${i}:${k}` });
       });
       if (planets.length) { makeSet(planets, s.real, -1.5); planets.forEach(o => extra.push(o)); }
     });
@@ -485,6 +487,7 @@
     solarObjs.forEach(o => {
       o.label = document.createElement("div");
       o.label.className = "lbl sky near" + (o.probe ? " probe" : ""); o.label.style.display = "none";
+      o.label.dataset.key = o.key || "sol:" + o.name;
       labelsEl.appendChild(o.label);
     });
   }
@@ -615,16 +618,18 @@
     // étiquettes du cockpit : destination, départ, découvertes, et les étoiles brillantes
     labelObjs.forEach(o => o.label.remove());
     labelObjs = [];
-    const addLbl = (real, text, cls, ref) => {
+    const addLbl = (real, text, cls, ref, key) => {
       const el = document.createElement("div"); el.className = "lbl sky " + cls; el.textContent = text; el.style.display = "none";
+      if (key) el.dataset.key = key;
       labelsEl.appendChild(el); labelObjs.push({ real, label: el, ref });
     };
-    addLbl(T.toR.clone(), STARS[T.dest].n, "hot", "dest");
-    discoveries.forEach(k => addLbl(k.obj.real, k.star ? (k.obj.app ? k.obj.app.n : k.obj.name) : k.obj.name, k.star ? "" : "dso", k));
+    const keyOf = (o) => o.app ? "star:" + STARS.indexOf(o.app) : o.key || (catalog.indexOf(o) >= 0 ? "cat:" + catalog.indexOf(o) : "");
+    addLbl(T.toR.clone(), STARS[T.dest].n, "hot", "dest", "star:" + T.dest);
+    discoveries.forEach(k => addLbl(k.obj.real, k.star ? (k.obj.app ? k.obj.app.n : k.obj.name) : k.obj.name, k.star ? "" : "dso", k, keyOf(k.obj)));
     const AB = T.toR.clone().sub(T.fromR), L = Math.max(AB.length(), 1e-9);
     const distToRoute = (r) => { const t = THREE.MathUtils.clamp(r.clone().sub(T.fromR).dot(AB) / (L * L), 0, 1); return r.distanceTo(T.fromR.clone().addScaledVector(AB, t)); };
     catalog.filter(c => c.name && !c.far && c.M < 1 && distToRoute(c.real) < 45).slice(0, 60).forEach(c => {
-      if (!discoveries.some(k => k.obj === c) && c.app !== STARS[T.dest]) addLbl(c.real, c.app ? c.app.n : c.name, "", null);
+      if (!discoveries.some(k => k.obj === c) && c.app !== STARS[T.dest]) addLbl(c.real, c.app ? c.app.n : c.name, "", null, keyOf(c));
     });
     showCard("Départ", `${STARS[T.origin].n} → ${STARS[T.dest].n}`,
       `${fmtLy(T.dist)} al à parcourir · ${discoveries.length} astre${discoveries.length > 1 ? "s" : ""} remarquable${discoveries.length > 1 ? "s" : ""} sur la route`,
@@ -841,7 +846,9 @@
     Sky._log = logScale;
     starUniforms.uLog.value = logScale ? 1 : 0;
     layoutMap();
+    Sky.catalog = catalog; Sky.dsoList = dsoList; Sky.mapPos = mapPos; Sky.bvToTemp = bvToTemp;
     Sky.ready = true;
+    window.dispatchEvent(new Event("sky-ready"));
     document.getElementById("loading").hidden = true;
   }).catch(err => {
     document.getElementById("loading").textContent = "Catalogue d'étoiles indisponible : la carte reste utilisable.";

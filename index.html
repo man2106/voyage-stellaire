@@ -203,6 +203,63 @@
     #hud { gap: 12px; padding: 6px 10px; width: calc(100vw - 16px); justify-content: space-between; }
     #hud .v { font-size: 13px; }
   }
+  /* recherche */
+  #search { position: fixed; inset: 0; z-index: 40; background: rgba(3,4,10,0.55); backdrop-filter: blur(3px); display: flex; justify-content: center; align-items: flex-start;
+    padding: calc(60px + env(safe-area-inset-top)) 12px 12px; }
+  #search[hidden] { display: none; }
+  .sbox { width: 560px; max-width: 100%; max-height: calc(100vh - 90px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 16px; backdrop-filter: blur(14px); box-shadow: 0 20px 60px rgba(0,0,0,0.5); overflow: hidden; }
+  .srow { display: flex; gap: 8px; padding: 12px; }
+  #sInput { flex: 1; min-width: 0; background: rgba(255,255,255,0.06); border: 1px solid var(--panel-border); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 16px; outline: none; }
+  #sInput:focus { border-color: var(--accent); }
+  .sx, .ix { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 4px 8px; }
+  .scount { padding: 0 16px 6px; font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+  #sList { overflow-y: auto; padding: 0 6px 8px; }
+  .sres { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; background: none; border: none; color: var(--text);
+    padding: 8px 10px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .sres:hover, .sres:focus { background: rgba(127,178,255,0.12); outline: none; }
+  .sres .sn { font-size: 14px; font-weight: 600; }
+  .sres .sk { font-size: 12px; color: var(--muted); }
+  .sempty { color: var(--muted); font-size: 13px; padding: 10px; }
+  /* fiche */
+  #info { position: fixed; right: 16px; top: calc(56px + env(safe-area-inset-top)); bottom: 16px; width: 380px; max-width: calc(100vw - 32px); z-index: 30;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 16px; backdrop-filter: blur(14px); box-shadow: 0 16px 50px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; }
+  #info[hidden] { display: none; }
+  #info .ix { position: absolute; right: 8px; top: 8px; z-index: 2; }
+  #infoBody { overflow-y: auto; padding: 16px 18px 18px; font-size: 13px; line-height: 1.5; }
+  #infoBody .ikind { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-2); padding-right: 30px; }
+  #infoBody h2 { margin: 2px 0 2px; font-size: 21px; padding-right: 30px; }
+  #infoBody .isub { color: var(--muted); font-size: 12.5px; }
+  #infoBody .iact { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  #infoBody .iact .chip { font-size: 12px; padding: 6px 10px; }
+  #infoBody figure { margin: 12px 0 0; }
+  #infoBody figure img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; display: block; background: #000; }
+  #infoBody figcaption { font-size: 10px; color: var(--muted); margin-top: 3px; }
+  #infoBody .inote { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--accent-2); background: rgba(255,207,107,0.06); border-radius: 0 8px 8px 0; }
+  #infoBody section { margin-top: 16px; }
+  #infoBody h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+  #infoBody table { width: 100%; border-collapse: collapse; }
+  #infoBody th, #infoBody td { text-align: left; vertical-align: top; padding: 5px 0; border-bottom: 1px solid rgba(140,160,255,0.1); font-size: 12.5px; }
+  #infoBody th { color: var(--muted); font-weight: 500; width: 44%; padding-right: 10px; }
+  #infoBody p { margin: 0 0 6px; }
+  #infoBody .idesc { color: var(--accent); font-size: 12.5px; }
+  #infoBody .src { font-size: 10.5px; color: var(--muted); margin-top: 6px; }
+  #infoBody .muted, #infoBody .loading { color: var(--muted); }
+  #infoBody a { color: var(--accent); }
+  #infoBody ul { list-style: none; padding: 0; margin: 0; }
+  #infoBody li { padding: 6px 0; border-bottom: 1px solid rgba(140,160,255,0.1); }
+  #infoBody li small { display: block; color: var(--muted); font-size: 11px; }
+  body.info-open #probeBox { display: none; }
+  #labels .lbl[data-key] { pointer-events: auto; cursor: pointer; }
+  #probeList .prow[data-key] { cursor: pointer; }
+  #probeList .prow[data-key]:hover { background: rgba(127,178,255,0.08); }
+  @media (max-width: 640px) {
+    #info { left: 8px; right: 8px; width: auto; max-width: none; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); height: 62vh; }
+    header .tools .lbltxt { display: none; }
+    body.info-open #panel { display: none; }
+  }
+  @media (min-width: 641px) { body.cockpit #info { top: 70px; bottom: 150px; } }
 </style>
 </head>
 <body>
@@ -212,12 +269,27 @@
 <header>
   <h1>Voyage <span>stellaire</span></h1>
   <div class="tools">
+    <button class="chip" id="btnSearch" title="Chercher un astre, une comète, une sonde… (touche /)" aria-label="Chercher">🔍<span class="lbltxt"> Chercher</span></button>
     <button class="chip on" id="btnScale" title="Échelle compressée pour voir les étoiles lointaines">Échelle log</button>
     <button class="chip" id="btnProbes" title="Système solaire, sondes et comètes">Sondes</button>
     <button class="chip on" id="btnQuality" title="Qualité d'image">HD</button>
     <button class="chip" id="btnGrid">Grille</button>
   </div>
 </header>
+
+<div id="search" hidden>
+  <div class="sbox" role="dialog" aria-label="Chercher un objet">
+    <div class="srow"><input id="sInput" type="search" placeholder="Étoile, planète, comète, sonde, galaxie…" autocomplete="off" spellcheck="false">
+      <button class="sx" id="sClose" aria-label="Fermer">✕</button></div>
+    <div class="scount" id="sCount"></div>
+    <div id="sList"></div>
+  </div>
+</div>
+
+<aside id="info" hidden>
+  <button class="ix" id="infoClose" aria-label="Fermer la fiche">✕</button>
+  <div id="infoBody"></div>
+</aside>
 
 <div id="hud">
   <div><div class="k">Temps sur Terre</div><div class="v" id="hudEarth">0</div></div>
@@ -311,7 +383,7 @@
   <div id="probeList"></div>
   <p class="pnote">Planètes, planètes naines et comètes à leur position calculée pour aujourd'hui. Les sondes en route ont une position approximative (≈). Distances depuis la Terre.</p>
 </div>
-<div id="hint">Glisse pour tourner, pince ou molette pour zoomer. Touche une étoile pour en faire ta destination.</div>
+<div id="hint">Glisse pour tourner, pince ou molette pour zoomer. Touche une étoile pour en faire ta destination et ouvrir sa fiche ; 🔍 pour chercher n'importe quel astre.</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -1094,5 +1166,6 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 </script>
 <script src="solar.js"></script>
 <script src="sky.js"></script>
+<script src="info.js"></script>
 </body>
 </html>

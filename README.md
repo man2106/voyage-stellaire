@@ -10,6 +10,8 @@ Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 - Le voyage vécu depuis le cockpit du vaisseau : tableau de bord (vitesse, distance restante, temps sur Terre et à bord), planètes, sondes et comètes croisées au départ, planètes du système d'arrivée, regard libre et zoom
 - Rendu haute qualité : halo lumineux (bloom), aigrettes de diffraction, textures détaillées ; bouton « HD » pour le couper (coupé automatiquement si l'appareil peine)
 - Choix du départ et de la destination, sur la carte ou dans les listes
+- Recherche (🔍 ou touche « / ») parmi plus de 4 400 objets : étoiles, exoplanètes, planètes, lunes, comètes, astéroïdes, sondes, nébuleuses, galaxies
+- Fiche détaillée pour tout astre cliqué (carte, cockpit, listes) : chiffres clés, position du jour, distance à la Terre, délai radio, statut vérifié des missions, résumé Wikipédia, données Wikidata, dernières actualités spatiales, et liens pour approfondir (NASA, ESA, JPL, SIMBAD, NED, exoplanet.eu…)
 - Propulsions : Voyager 1, sonde Parker, Breakthrough Starshot, fractions de la vitesse de la lumière, fusée à 1 g, vitesse personnalisée
 - Temps de voyage sur Terre et à bord du vaisseau (dilatation du temps relativiste)
 - Animation du trajet avec compteurs en direct
@@ -26,4 +28,7 @@ Application statique : il suffit d'ouvrir `index.html` ou de publier le dépôt 
 - Tables extraites du paquet [hoshi-stars](https://github.com/johnmorrisdotca/hoshi-stars) de John Morris (licence MIT), qui détaille chaque source dans son fichier NOTICE.md
 - Les étoiles brillantes sans parallaxe fiable sont placées entre 800 et 3 000 années-lumière : leur direction est exacte, leur distance est une approximation
 - Planètes : éléments orbitaux approchés du JPL (Standish, « Keplerian Elements for Approximate Positions of the Major Planets ») ; planètes naines et comètes : éléments orbitaux publiés (JPL Small-Body Database), arrondis
-- Sondes : positions approchées d'après leur trajectoire publiée (NASA, ESA, JAXA, CNSA, ISRO…) ; les sondes en croisière sont marquées « ≈ » dans l'app
+- Positions des sondes, comètes, astéroïdes et objets interstellaires : vecteurs d'état JPL Horizons au 2 décembre 2026 (`data/horizons-2026-12-02.json`), propagés par orbite képlérienne
+- Statuts des missions vérifiés en décembre 2026 (sites NASA, ESA, JAXA, CNSA)
+- En ligne, au moment de l'ouverture d'une fiche : Wikipédia (résumé), Wikidata (CC0) et Spaceflight News API (actualités) ; ces rubriques se masquent hors connexion
+- Sondes sans vecteur Horizons : positions approchées d'après leur trajectoire publiée (NASA, ESA, JAXA, CNSA, ISRO…) ; les sondes en croisière sont marquées « ≈ » dans l'app

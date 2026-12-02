@@ -72,72 +72,163 @@ const PROBES = [];
     { n: "Uranus", a: 19.18916464, e: 0.04725744, i: 0.77263783, L0: 313.23810451, Ldot: 428.48202785, wbar: 170.95427630, O: 74.01692503, c: 0x9fe3ea, mag: 29.5, temp: 9000 },
     { n: "Neptune", a: 30.06992276, e: 0.00859048, i: 1.77004347, L0: -55.12002969, Ldot: 218.45945325, wbar: 44.96476227, O: 131.78422574, c: 0x5f86ff, mag: 29.5, temp: 11000 },
   ].map(p => ({ ...p, w: p.wbar - p.O, kind: "planète" }));
-  // Planètes naines et petits corps (éléments approchés, date du passage au périhélie)
+  // Positions et vitesses officielles du JPL (Horizons) au 2 décembre 2026, 0 h TDB : vecteurs héliocentriques,
+  // écliptique J2000, en ua et ua/jour. Les positions des jours suivants en sont déduites (mouvement képlérien
+  // autour du Soleil, ou ligne droite pour les trajectoires qui quittent le système solaire).
+  const HZ_EPOCH = Date.UTC(2026, 11, 2);
+  const HZ = {
+    "Voyager 1": { id: "-31", r: [-32.2371312,-137.311993,99.3472843], v: [-0.00119508701,-0.00786124025,0.00567807803] },
+    "Voyager 2": { id: "-32", r: [40.0407875,-105.798803,-90.1085273], v: [0.00242768961,-0.00539439151,-0.00653545154] },
+    "New Horizons": { id: "-98", r: [21.0371973,-62.7229618,2.30811538], v: [0.00306441361,-0.0072097734,0.000283723814] },
+    "Parker Solar Probe": { id: "-96", r: [-0.0354917948,0.0289812779,0.00244623586], v: [-0.0664845971,-0.0877987063,0.00261426676] },
+    "Solar Orbiter": { id: "-144", r: [-0.243529388,0.817665753,0.111609075], v: [-0.0115484312,-0.00712475554,-0.00284204427] },
+    "SOHO": { id: "-21", r: [0.345269905,0.914732987,0.000514631292], v: [-0.0161003285,0.00589906827,-1.48635502e-05] },
+    "James Webb": { id: "-170", r: [0.348355332,0.934144441,-0.00232044526], v: [-0.0164133616,0.00598327622,-2.42221187e-05] },
+    "Euclid": { id: "-680", r: [0.34574447,0.934001328,0.00163656211], v: [-0.0164783252,0.00599357566,6.72354184e-05] },
+    "Juice": { id: "-28", r: [-0.0857242488,0.891104968,-6.75084188e-05], v: [-0.0218198574,0.00187414071,-1.10606747e-07] },
+    "Europa Clipper": { id: "-159", r: [0.346152838,0.910841769,-0.00135872805], v: [-0.0161987637,0.0126387462,0.00069346021] },
+    "Psyche": { id: "-255", r: [-0.95307861,1.67831413,-0.0564054263], v: [-0.0127210017,-0.00242232304,0.000331390017] },
+    "Lucy": { id: "-49", r: [-3.649788,-3.77184905,-0.234393091], v: [0.00119841259,-0.0047927603,0.00014800962] },
+    "Hera": { id: "-91", r: [1.07137573,-0.119261013,-0.0631942438], v: [-0.00137197279,0.0191278944,0.000412096006] },
+    "OSIRIS-APEX": { id: "-64", r: [0.696618315,0.543062542,4.56537704e-05], v: [-0.0144089505,0.0135785332,8.73170289e-07] },
+    "Hayabusa2": { id: "-37", r: [0.875657875,0.580564872,-0.0541961471], v: [-0.00923677618,0.0123828634,0.000893231318] },
+    "BepiColombo": { id: "-121", r: [-0.394684758,-0.0652123696,0.0308802745], v: [-0.00130275235,-0.0265636126,-0.00231829151] },
+    "3I/ATLAS": { id: "C/2025 N1", r: [-2.75814724,13.6328954,-0.768724732], v: [-0.00296027214,0.0339207805,-0.00210815466] },
+    "Borissov": { id: "C/2019 Q4", r: [0.626633232,-42.9643544,-25.1821044], v: [0.00108847682,-0.0166082983,-0.0090820135] },
+    "ʻOumuamua": { id: "A/2017 U1", r: [50.6817269,8.04896952,21.4699701], v: [0.0141478169,0.00210418469,0.00619119809] },
+    "Comète de Halley": { id: "1P", r: [-19.3215972,27.4754386,-9.84569594], v: [0.000556293109,0.000107340512,0.000135834135] },
+    "Tchourioumov-Guérassimenko": { id: "67P", r: [0.286447168,-4.23291532,-0.242031159], v: [0.00539872221,0.00495692121,5.41164225e-05] },
+    "Comète d'Encke": { id: "2P", r: [1.22183471,0.688775677,0.231676913], v: [-0.0167092188,0.00149760073,-0.0011988052] },
+    "Hale-Bopp": { id: "C/1995 O1", r: [4.46739593,-22.410595,-45.9859915], v: [0.00035531834,-0.00175748607,-0.00258427868] },
+    "Tempel-Tuttle": { id: "55P", r: [-8.79601432,-7.9686001,0.857258482], v: [0.00183151381,0.0042017912,0.000277576266] },
+    "Cérès": { id: "2000001", r: [-0.372271224,2.59726927,0.15079709], v: [-0.0104652222,-0.00229366778,0.00185509499] },
+    "Haumea": { id: "136108", r: [-36.5548157,-24.1922218,23.5020563], v: [0.00141257828,-0.00173630859,-0.000153494872] },
+    "Makemake": { id: "136472", r: [-45.9168627,-9.76751396,24.0310251], v: [0.000220140973,-0.00213792057,-0.000339861871] },
+    "Sedna": { id: "90377", r: [38.5640653,71.2686441,-16.9834269], v: [-0.00249264799,0.000585790973,0.000204786957] },
+    "Éris": { id: "136199", r: [85.0524393,39.7494926,-17.185332], v: [-0.000486664177,0.000850056203,0.000939395659] },
+    "Pluton": { id: "999", r: [20.1301485,-29.3039178,-2.68644645], v: [0.00266748811,0.00106098926,-0.000897821651] },
+    "Apophis": { id: "99942", r: [0.732218388,-0.165139517,0.0261276033], v: [0.00575466504,0.0208106224,-0.000974738772] },
+    "Arrokoth": { id: "486958", r: [19.0997129,-38.5555682,1.24842004], v: [0.00234388341,0.00123735203,-8.53916258e-05] },
+    "Vesta": { id: "4", r: [2.11550885,1.31034215,-0.296497785], v: [-0.00489738832,0.00931360606,0.000319899231] },
+    "Bennu": { id: "101955", r: [0.0977029347,-1.31039316,-0.138763389], v: [0.0133785953,0.00245961906,0.000211300608] },
+    "Ryugu": { id: "162173", r: [0.566892535,-1.28986253,0.0976834187], v: [0.0116485803,0.00583036217,0.000941424444] },
+  };
+  const GM = 2.9591220828559115e-4; // ua³/jour², Soleil
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const norm = (a) => Math.sqrt(dot(a, a));
+  // éléments orbitaux osculateurs à partir d'un vecteur d'état
+  function stateToElements(r, v) {
+    const rn = norm(r), h = cross(r, v), hn = norm(h);
+    const ev = cross(v, h).map((x, k) => x / GM - r[k] / rn), e = norm(ev);
+    const energy = dot(v, v) / 2 - GM / rn;
+    if (e >= 0.999 || energy >= 0) return { e, hyper: true };
+    const a = -GM / (2 * energy), i = Math.acos(h[2] / hn);
+    const nv = [-h[1], h[0], 0], nn = norm(nv);
+    let O = 0, w;
+    if (nn > 1e-12) {
+      O = Math.atan2(nv[1], nv[0]);
+      w = Math.acos(Math.max(-1, Math.min(1, dot(nv, ev) / (nn * e))));
+      if (ev[2] < 0) w = 2 * Math.PI - w;
+    } else w = Math.atan2(ev[1], ev[0]);
+    let nu = Math.acos(Math.max(-1, Math.min(1, dot(ev, r) / (e * rn))));
+    if (dot(r, v) < 0) nu = 2 * Math.PI - nu;
+    const E = 2 * Math.atan(Math.sqrt((1 - e) / (1 + e)) * Math.tan(nu / 2));
+    return { a, e, i: i / DEG, O: O / DEG, w: w / DEG, M0: E - e * Math.sin(E), nday: Math.sqrt(GM / (a * a * a)), period: 2 * Math.PI / Math.sqrt(GM / (a * a * a)) / 365.25 };
+  }
+  // attache les données du JPL à un objet du catalogue
+  function attachHZ(o, key) {
+    const s = HZ[key || o.n];
+    if (!s) return;
+    o.hz = s; o.hzId = s.id;
+    o.speed = norm(s.v) * AU_KM / 86400; // km/s au 2 décembre 2026
+    const el = stateToElements(s.r, s.v);
+    if (!el.hyper) Object.assign(o, el); else o.hyper = true;
+  }
+  function hzPos(o, ms) {
+    const dt = (ms - HZ_EPOCH) / DAY;
+    if (o.hyper) return o.hz.r.map((x, k) => x + o.hz.v[k] * dt);
+    return orbitPoint(o, kepler(o.M0 + o.nday * dt, o.e));
+  }
+
+  // Planètes naines, astéroïdes et comètes (positions JPL)
   const SMALL = [
-    { n: "Cérès", kind: "planète naine", a: 2.767, e: 0.0785, i: 10.59, O: 80.3, w: 73.6, tp: tp(2022, 12, 7), c: 0xbdb6a8, mag: 33, temp: 5000, note: "La plus grande des astéroïdes, visitée par la sonde Dawn." },
-    { n: "Pluton", kind: "planète naine", a: 39.48, e: 0.2488, i: 17.14, O: 110.30, w: 113.83, tp: tp(1989, 9, 5), c: 0xd9c3a5, mag: 31, temp: 5200, note: "Survolée par New Horizons en 2015." },
-    { n: "Haumea", kind: "planète naine", a: 43.1, e: 0.195, i: 28.2, O: 122.2, w: 239, tp: tp(2133, 1, 1), c: 0xdddddd, mag: 32, temp: 6000, note: "Allongée comme un ballon de rugby, elle tourne sur elle-même en 4 heures." },
-    { n: "Makemake", kind: "planète naine", a: 45.4, e: 0.16, i: 29.0, O: 79.6, w: 294.8, tp: tp(1881, 1, 1), c: 0xd8a07a, mag: 32, temp: 4500 },
-    { n: "Éris", kind: "planète naine", a: 67.8, e: 0.44, i: 44.0, O: 35.95, w: 151.6, tp: tp(2257, 1, 1), c: 0xe8e8e8, mag: 31.5, temp: 7000, note: "Presque aussi grande que Pluton ; sa découverte a fait créer la catégorie des planètes naines." },
-    { n: "Sedna", kind: "objet transneptunien", a: 506, e: 0.85, i: 11.9, O: 144.4, w: 311.3, tp: tp(2076, 3, 1), c: 0xd06a4a, mag: 33, temp: 3500, note: "Une année de Sedna dure environ 11 000 ans." },
-    { n: "Comète de Halley", kind: "comète", a: 17.83, e: 0.967, i: 162.26, O: 58.42, w: 111.33, tp: tp(1986, 2, 9), c: 0xbfe8ff, mag: 32, temp: 9000, note: "Revient tous les 76 ans ; prochain passage en 2061." },
-    { n: "Tchourioumov-Guérassimenko", kind: "comète", a: 3.46, e: 0.641, i: 7.04, O: 50.14, w: 12.78, tp: tp(2021, 11, 2), c: 0xbfe8ff, mag: 33, temp: 9000, note: "La comète 67P, sur laquelle s'est posé l'atterrisseur Philae en 2014." },
-    { n: "Comète d'Encke", kind: "comète", a: 2.215, e: 0.848, i: 11.78, O: 334.57, w: 186.55, tp: tp(2023, 10, 22), c: 0xbfe8ff, mag: 33, temp: 9000, note: "La période la plus courte connue : 3,3 ans." },
-    { n: "Hale-Bopp", kind: "comète", a: 186, e: 0.995, i: 89.4, O: 282.47, w: 130.59, tp: tp(1997, 4, 1), c: 0xbfe8ff, mag: 33, temp: 9000, note: "La grande comète de 1997, visible à l'œil nu pendant 18 mois." },
-    { n: "Tempel-Tuttle", kind: "comète", a: 10.3, e: 0.906, i: 162.5, O: 235.27, w: 172.5, tp: tp(1998, 2, 28), c: 0xbfe8ff, mag: 33, temp: 9000, note: "Ses poussières donnent les étoiles filantes des Léonides en novembre." },
+    { n: "Cérès", kind: "planète naine", c: 0xbdb6a8, mag: 33, temp: 5000, wiki: "Cérès (planète naine)", en: "Ceres", note: "Le plus gros objet de la ceinture d'astéroïdes, visité par la sonde Dawn (2015-2018)." },
+    { n: "Vesta", kind: "astéroïde", c: 0xc8c0b0, mag: 33.5, temp: 5200, wiki: "(4) Vesta", en: "Vesta asteroid", note: "Deuxième plus gros astéroïde, cartographié par Dawn en 2011-2012." },
+    { n: "Apophis", kind: "astéroïde géocroiseur", c: 0xd0b090, mag: 36, temp: 5200, wiki: "(99942) Apophis", en: "Apophis", note: "Frôlera la Terre le 13 avril 2029 à environ 32 000 km, plus près que les satellites géostationnaires." },
+    { n: "Bennu", kind: "astéroïde géocroiseur", c: 0x9a9088, mag: 36, temp: 5000, wiki: "(101955) Bennu", en: "Bennu", note: "OSIRIS-REx en a rapporté 121 g d'échantillons sur Terre en 2023." },
+    { n: "Ryugu", kind: "astéroïde géocroiseur", c: 0x8a8078, mag: 36, temp: 5000, wiki: "(162173) Ryugu", en: "Ryugu", note: "Hayabusa2 en a rapporté 5,4 g d'échantillons sur Terre en 2020." },
+    { n: "Didymos", kind: "astéroïde binaire", hzKey: "Hera", c: 0xb0a898, mag: 36, temp: 5000, wiki: "(65803) Didymos", en: "Didymos", note: "Sa lune Dimorphos a été déviée par l'impact de la sonde DART en 2022 ; la sonde Hera l'étudie depuis novembre 2026." },
+    { n: "Pluton", kind: "planète naine", c: 0xd9c3a5, mag: 31, temp: 5200, wiki: "Pluton (planète naine)", en: "Pluto", note: "Survolée par New Horizons en juillet 2015." },
+    { n: "Arrokoth", kind: "objet de la ceinture de Kuiper", c: 0xc07050, mag: 36, temp: 4000, wiki: "(486958) Arrokoth", en: "Arrokoth", note: "L'objet le plus lointain jamais survolé, par New Horizons le 1er janvier 2019." },
+    { n: "Haumea", kind: "planète naine", c: 0xdddddd, mag: 32, temp: 6000, wiki: "Hauméa (planète naine)", en: "Haumea", note: "Allongée comme un ballon de rugby, elle tourne sur elle-même en 4 heures." },
+    { n: "Makemake", kind: "planète naine", c: 0xd8a07a, mag: 32, temp: 4500, wiki: "Makémaké (planète naine)", en: "Makemake" },
+    { n: "Éris", kind: "planète naine", c: 0xe8e8e8, mag: 31.5, temp: 7000, wiki: "Éris (planète naine)", en: "Eris dwarf planet", note: "Presque aussi grande que Pluton ; sa découverte a fait créer la catégorie des planètes naines." },
+    { n: "Sedna", kind: "objet transneptunien", c: 0xd06a4a, mag: 33, temp: 3500, wiki: "(90377) Sedna", en: "Sedna", note: "Une année de Sedna dure environ 11 000 ans." },
+    { n: "Comète de Halley", kind: "comète", c: 0xbfe8ff, mag: 32, temp: 9000, wiki: "Comète de Halley", en: "Halley's Comet", note: "Revient tous les 76 ans ; passée au plus loin du Soleil fin 2023, retour en 2061." },
+    { n: "Tchourioumov-Guérassimenko", kind: "comète", c: 0xbfe8ff, mag: 33, temp: 9000, wiki: "67P/Tchourioumov-Guérassimenko", en: "67P", note: "La comète 67P, explorée par Rosetta, sur laquelle s'est posé l'atterrisseur Philae en 2014." },
+    { n: "Comète d'Encke", kind: "comète", c: 0xbfe8ff, mag: 33, temp: 9000, wiki: "2P/Encke", en: "Comet Encke", note: "La période la plus courte connue pour une grande comète : 3,3 ans." },
+    { n: "Hale-Bopp", kind: "comète", c: 0xbfe8ff, mag: 33, temp: 9000, wiki: "C/1995 O1 (Hale-Bopp)", en: "Hale-Bopp", note: "La grande comète de 1997, visible à l'œil nu pendant 18 mois." },
+    { n: "Tempel-Tuttle", kind: "comète", c: 0xbfe8ff, mag: 33, temp: 9000, wiki: "55P/Tempel-Tuttle", en: "Tempel-Tuttle", note: "Ses poussières donnent les étoiles filantes des Léonides en novembre." },
   ];
-  // Objets interstellaires : direction de sortie et vitesse (positions approximatives)
+  SMALL.forEach(o => attachHZ(o, o.hzKey));
+  // Objets interstellaires (trajectoires hyperboliques du JPL)
   const INTERSTELLAR = [
-    { n: "ʻOumuamua", kind: "objet interstellaire", ra: 357.8, dec: 24.7, t0: tp(2017, 9, 9), au0: 0.26, rate: 5.55, approx: true, note: "Premier objet venu d'un autre système stellaire, découvert en 2017." },
-    { n: "Borissov", kind: "comète interstellaire", ra: 213, dec: -59, t0: tp(2019, 12, 8), au0: 2.0, rate: 6.8, approx: true, note: "Deuxième visiteur interstellaire, découvert en 2019." },
-    { n: "3I/ATLAS", kind: "comète interstellaire", ra: 101, dec: 19, t0: tp(2025, 10, 29), au0: 1.36, rate: 12.2, approx: true, note: "Troisième visiteur interstellaire, passé au plus près du Soleil en octobre 2025." },
+    { n: "ʻOumuamua", kind: "objet interstellaire", wiki: "1I/ʻOumuamua", en: "Oumuamua", note: "Premier objet venu d'un autre système stellaire, découvert en 2017." },
+    { n: "Borissov", kind: "comète interstellaire", wiki: "2I/Borissov", en: "Borisov comet", note: "Deuxième visiteur interstellaire, découvert en 2019 par un astronome amateur de Crimée." },
+    { n: "3I/ATLAS", kind: "comète interstellaire", wiki: "3I/ATLAS", en: "3I/ATLAS", note: "Troisième visiteur interstellaire, découvert le 1er juillet 2025, passé au plus près du Soleil en octobre 2025." },
   ];
-  // Sondes en activité. Modes : "deep" (direction + vitesse), "at" (près d'un astre), "L1"/"L2", "orbit" (éléments), "near" (sur l'orbite terrestre, décalée)
+  INTERSTELLAR.forEach(o => attachHZ(o));
+  // Sondes en activité. Modes : "hz" (trajectoire JPL), "at" (en orbite ou posée sur un astre), "L1"/"L2" (points de Lagrange
+  // Soleil-Terre, à 1,5 million de km de la Terre), "near" (position estimée, sans éphéméride publique)
+  const NASA = "https://science.nasa.gov/mission/", ESA = "https://www.esa.int/Science_Exploration/Space_Science/";
   const SONDES = [
-    { n: "Voyager 1", grp: "Espace interstellaire", mode: "deep", ra: 258.3, dec: 12.2, t0: tp(2026, 11, 15), au0: 173.1, rate: 3.58, kms: 17.0, year: 1977, note: "Objet humain le plus lointain, dans l'espace interstellaire depuis 2012." },
-    { n: "Voyager 2", grp: "Espace interstellaire", mode: "deep", ra: 302, dec: -60.0, t0: tp(2026, 11, 15), au0: 143.9, rate: 3.25, kms: 15.4, year: 1977, note: "Seule sonde à avoir survolé Uranus et Neptune." },
-    { n: "New Horizons", grp: "Ceinture de Kuiper", mode: "deep", ra: 292.5, dec: -20.3, t0: tp(2024, 1, 1), au0: 58.0, rate: 2.9, kms: 13.7, year: 2006, approx: true, note: "A survolé Pluton en 2015 puis Arrokoth en 2019." },
-    { n: "Parker Solar Probe", grp: "Autour du Soleil", mode: "orbit", a: 0.388, e: 0.8815, i: 3.4, O: 76, w: 0, tp: tp(2024, 12, 24), year: 2018, approx: true, note: "Frôle le Soleil à 6 millions de km et à 192 km/s : l'objet le plus rapide jamais construit." },
-    { n: "Solar Orbiter", grp: "Autour du Soleil", mode: "orbit", a: 0.6, e: 0.5, i: 17, O: 60, w: 180, tp: tp(2025, 3, 31), year: 2020, approx: true, note: "Photographie les pôles du Soleil pour la première fois." },
-    { n: "SOHO", grp: "Autour du Soleil", mode: "L1", year: 1995, note: "Observe le Soleil sans interruption depuis 1995, au point de Lagrange L1." },
-    { n: "Aditya-L1", grp: "Autour du Soleil", mode: "L1", off: 1, year: 2023, note: "Première mission solaire de l'Inde." },
-    { n: "James Webb", grp: "Près de la Terre", mode: "L2", year: 2021, note: "Le plus grand télescope spatial, à 1,5 million de km de la Terre." },
-    { n: "Euclid", grp: "Près de la Terre", mode: "L2", off: 1, year: 2023, note: "Cartographie la matière noire et l'énergie noire." },
-    { n: "LRO", grp: "Lune", mode: "at", body: "Terre", off: 2, year: 2009, note: "Cartographie la Lune en haute résolution." },
-    { n: "Chandrayaan-2", grp: "Lune", mode: "at", body: "Terre", off: 3, year: 2019, note: "Orbiteur lunaire indien." },
-    { n: "Danuri", grp: "Lune", mode: "at", body: "Terre", off: 4, year: 2022, note: "Première mission lunaire de la Corée du Sud." },
-    { n: "Queqiao-2", grp: "Lune", mode: "at", body: "Terre", off: 5, year: 2024, note: "Relais radio pour les missions chinoises sur la face cachée de la Lune." },
-    { n: "BepiColombo", grp: "Mercure", mode: "at", body: "Mercure", off: 0, year: 2018, note: "Mission européenne et japonaise ; arrivée en orbite de Mercure prévue fin 2026." },
-    { n: "Mars Odyssey", grp: "Mars", mode: "at", body: "Mars", off: 0, year: 2001, note: "La plus ancienne sonde en activité autour d'une autre planète." },
-    { n: "Mars Express", grp: "Mars", mode: "at", body: "Mars", off: 1, year: 2003, note: "Première mission européenne vers une autre planète." },
-    { n: "Mars Reconnaissance Orbiter", grp: "Mars", mode: "at", body: "Mars", off: 2, year: 2005, note: "Sa caméra HiRISE distingue des objets d'un mètre au sol." },
-    { n: "ExoMars TGO", grp: "Mars", mode: "at", body: "Mars", off: 3, year: 2016, note: "Analyse les gaz de l'atmosphère martienne." },
-    { n: "Tianwen-1", grp: "Mars", mode: "at", body: "Mars", off: 4, year: 2020, note: "Orbiteur chinois, qui a déposé le rover Zhurong." },
-    { n: "Hope", grp: "Mars", mode: "at", body: "Mars", off: 5, year: 2020, note: "Sonde des Émirats arabes unis, étudie le climat martien." },
-    { n: "Curiosity", grp: "Mars", mode: "at", body: "Mars", off: 6, year: 2011, note: "Rover qui gravit le mont Sharp depuis 2012." },
-    { n: "Perseverance", grp: "Mars", mode: "at", body: "Mars", off: 7, year: 2020, note: "Rover qui prélève des échantillons dans le cratère Jezero." },
-    { n: "Juno", grp: "Jupiter", mode: "at", body: "Jupiter", off: 0, year: 2011, note: "En orbite de Jupiter depuis 2016 ; la fin de sa mission était prévue vers fin 2025." },
-    { n: "Juice", grp: "En route", mode: "near", r: 1.1, dl: 12, year: 2023, approx: true, note: "Vers les lunes glacées de Jupiter, arrivée en 2031." },
-    { n: "Europa Clipper", grp: "En route", mode: "near", r: 1.05, dl: -6, year: 2024, approx: true, note: "Vers Europe, la lune de Jupiter et son océan caché, arrivée en 2030." },
-    { n: "Psyche", grp: "En route", mode: "near", r: 1.7, dl: -60, year: 2023, approx: true, note: "Vers l'astéroïde métallique Psyché, arrivée en 2029." },
-    { n: "Lucy", grp: "En route", mode: "near", r: 3.0, dl: 95, year: 2021, approx: true, note: "Visite les astéroïdes troyens de Jupiter jusqu'en 2033." },
-    { n: "Hera", grp: "En route", mode: "near", r: 1.25, dl: 40, year: 2024, approx: true, note: "Étudie l'astéroïde Dimorphos, dévié par la sonde DART en 2022." },
-    { n: "OSIRIS-APEX", grp: "En route", mode: "near", r: 0.9, dl: -120, year: 2016, approx: true, note: "Vers l'astéroïde Apophis, qui frôlera la Terre en 2029." },
-    { n: "Hayabusa2", grp: "En route", mode: "near", r: 1.1, dl: 150, year: 2014, approx: true, note: "Après Ryugu, en route vers le petit astéroïde 1998 KY26 (2031)." },
-    { n: "Tianwen-2", grp: "En route", mode: "near", r: 1.0, dl: 4, year: 2025, approx: true, note: "Vers Kamoʻoalewa, quasi-satellite de la Terre, pour en rapporter des échantillons." },
+    { n: "Voyager 1", grp: "Espace interstellaire", mode: "hz", ag: "NASA", launch: "1977-09-05", wiki: "Voyager 1", site: NASA + "voyager/", note: "Objet humain le plus lointain, dans l'espace interstellaire depuis 2012. Elle a atteint un jour-lumière de la Terre le 18 novembre 2026." },
+    { n: "Voyager 2", grp: "Espace interstellaire", mode: "hz", ag: "NASA", launch: "1977-08-20", wiki: "Voyager 2", site: NASA + "voyager/", note: "Seule sonde à avoir survolé Uranus et Neptune, dans l'espace interstellaire depuis 2018." },
+    { n: "New Horizons", grp: "Ceinture de Kuiper", mode: "hz", ag: "NASA", launch: "2006-01-19", wiki: "New Horizons", site: NASA + "new-horizons/", note: "A survolé Pluton en 2015 puis Arrokoth en 2019." },
+    { n: "Parker Solar Probe", grp: "Autour du Soleil", mode: "hz", ag: "NASA", launch: "2018-08-12", wiki: "Parker Solar Probe", site: NASA + "parker-solar-probe/", note: "Frôle le Soleil à 6,1 millions de km et à 192 km/s : l'objet le plus rapide jamais construit." },
+    { n: "Solar Orbiter", grp: "Autour du Soleil", mode: "hz", ag: "ESA / NASA", launch: "2020-02-10", wiki: "Solar Orbiter", site: ESA + "Solar_Orbiter", note: "A photographié les pôles du Soleil pour la première fois en 2025." },
+    { n: "SOHO", grp: "Autour du Soleil", mode: "L1", ag: "ESA / NASA", launch: "1995-12-02", wiki: "Solar and Heliospheric Observatory", note: "Observe le Soleil sans interruption depuis 1995 ; a découvert plus de 5 000 comètes." },
+    { n: "Aditya-L1", grp: "Autour du Soleil", mode: "L1", off: 1, ag: "ISRO", launch: "2023-09-02", wiki: "Aditya-L1", note: "Première mission solaire de l'Inde." },
+    { n: "IMAP", grp: "Autour du Soleil", mode: "L1", off: 2, ag: "NASA", launch: "2025-09-24", wiki: "Interstellar Mapping and Acceleration Probe", en: "IMAP", note: "Cartographie la frontière de l'héliosphère, là où le vent solaire rencontre le milieu interstellaire." },
+    { n: "James Webb", grp: "Près de la Terre", mode: "L2", ag: "NASA / ESA / ASC", launch: "2021-12-25", wiki: "Télescope spatial James-Webb", en: "James Webb Space Telescope", site: NASA + "webb/", note: "Le plus grand télescope spatial, au point L2 à 1,5 million de km de la Terre." },
+    { n: "Euclid", grp: "Près de la Terre", mode: "L2", off: 1, ag: "ESA", launch: "2023-07-01", wiki: "Euclid (télescope spatial)", en: "Euclid telescope", site: ESA + "Euclid", note: "Cartographie un tiers du ciel pour comprendre la matière noire et l'énergie noire." },
+    { n: "LRO", grp: "Lune", mode: "at", body: "Terre", off: 2, ag: "NASA", launch: "2009-06-18", wiki: "Lunar Reconnaissance Orbiter", en: "Lunar Reconnaissance Orbiter", note: "Cartographie la Lune en haute résolution depuis 2009." },
+    { n: "Chandrayaan-2", grp: "Lune", mode: "at", body: "Terre", off: 3, ag: "ISRO", launch: "2019-07-22", wiki: "Chandrayaan-2", note: "Orbiteur lunaire indien." },
+    { n: "Danuri", grp: "Lune", mode: "at", body: "Terre", off: 4, ag: "KARI", launch: "2022-08-04", wiki: "Korea Pathfinder Lunar Orbiter", en: "Danuri", note: "Première mission lunaire de la Corée du Sud." },
+    { n: "Queqiao-2", grp: "Lune", mode: "at", body: "Terre", off: 5, ag: "CNSA", launch: "2024-03-20", wiki: "Queqiao-2", note: "Relais radio pour les missions chinoises sur la face cachée de la Lune." },
+    { n: "BepiColombo", grp: "Mercure", mode: "at", body: "Mercure", off: 0, ag: "ESA / JAXA", launch: "2018-10-20", wiki: "BepiColombo", site: ESA + "BepiColombo", note: "En orbite de Mercure depuis le 21 novembre 2026 ; ses deux orbiteurs se séparent les 9 et 10 décembre 2026." },
+    { n: "Mars Odyssey", grp: "Mars", mode: "at", body: "Mars", off: 0, ag: "NASA", launch: "2001-04-07", wiki: "2001 Mars Odyssey", en: "Mars Odyssey", note: "En orbite depuis 2001, la doyenne des sondes martiennes. Panne de roue de réaction en novembre 2026 : il ne lui resterait qu'un ou deux mois de carburant." },
+    { n: "Mars Express", grp: "Mars", mode: "at", body: "Mars", off: 1, ag: "ESA", launch: "2003-06-02", wiki: "Mars Express", site: ESA + "Mars_Express", note: "Première mission européenne vers une autre planète." },
+    { n: "Mars Reconnaissance Orbiter", grp: "Mars", mode: "at", body: "Mars", off: 2, ag: "NASA", launch: "2005-08-12", wiki: "Mars Reconnaissance Orbiter", site: NASA + "mars-reconnaissance-orbiter/", note: "Sa caméra HiRISE distingue des objets d'un mètre au sol." },
+    { n: "ExoMars TGO", grp: "Mars", mode: "at", body: "Mars", off: 3, ag: "ESA / Roscosmos", launch: "2016-03-14", wiki: "ExoMars Trace Gas Orbiter", en: "Trace Gas Orbiter", note: "Analyse les gaz de l'atmosphère martienne et relaie les données des rovers." },
+    { n: "Tianwen-1", grp: "Mars", mode: "at", body: "Mars", off: 4, ag: "CNSA", launch: "2020-07-23", wiki: "Tianwen-1", note: "Orbiteur chinois, qui a déposé le rover Zhurong en 2021." },
+    { n: "Hope", grp: "Mars", mode: "at", body: "Mars", off: 5, ag: "MBRSC (Émirats arabes unis)", launch: "2020-07-19", wiki: "Emirates Mars Mission", en: "Hope Mars", note: "Première sonde du monde arabe, étudie le climat martien." },
+    { n: "Curiosity", grp: "Mars", mode: "at", body: "Mars", off: 6, ag: "NASA", launch: "2011-11-26", wiki: "Curiosity (rover)", en: "Curiosity rover", site: NASA + "msl-curiosity/", note: "Rover qui gravit le mont Sharp, dans le cratère Gale, depuis 2012." },
+    { n: "Perseverance", grp: "Mars", mode: "at", body: "Mars", off: 7, ag: "NASA", launch: "2020-07-30", wiki: "Perseverance (rover)", en: "Perseverance rover", site: NASA + "mars-2020-perseverance/", note: "Rover qui prélève des échantillons dans le cratère Jezero. Problème de liaison radio en novembre 2026, en cours de résolution." },
+    { n: "Juno", grp: "Jupiter", mode: "at", body: "Jupiter", off: 0, ag: "NASA", launch: "2011-08-05", wiki: "Juno (sonde spatiale)", en: "Juno Jupiter", site: NASA + "juno/", note: "En orbite de Jupiter depuis 2016, toujours en service ; le Sénat américain propose de financer sa mission prolongée en 2027." },
+    { n: "Juice", grp: "En route", mode: "hz", ag: "ESA", launch: "2023-04-14", wiki: "Jupiter Icy Moons Explorer", en: "JUICE", site: ESA + "Juice", note: "Vers les lunes glacées de Jupiter (Ganymède, Callisto, Europe), arrivée en juillet 2031." },
+    { n: "Europa Clipper", grp: "En route", mode: "hz", ag: "NASA", launch: "2024-10-14", wiki: "Europa Clipper", site: NASA + "europa-clipper/", note: "Vers Europe, la lune de Jupiter et son océan caché, arrivée en avril 2030. Survole la Terre en décembre 2026." },
+    { n: "Psyche", grp: "En route", mode: "hz", ag: "NASA", launch: "2023-10-13", wiki: "Psyche (sonde spatiale)", en: "Psyche spacecraft", site: NASA + "psyche/", note: "Vers l'astéroïde métallique Psyché, arrivée en 2029." },
+    { n: "Lucy", grp: "En route", mode: "hz", ag: "NASA", launch: "2021-10-16", wiki: "Lucy (sonde spatiale)", en: "Lucy spacecraft", site: NASA + "lucy/", note: "Visite les astéroïdes troyens de Jupiter ; prochain survol, Eurybate, en août 2027." },
+    { n: "Hera", grp: "En route", mode: "hz", ag: "ESA", launch: "2024-10-07", wiki: "Hera (sonde spatiale)", en: "Hera Didymos", site: "https://www.esa.int/Space_Safety/Hera", note: "Arrivée en novembre 2026 auprès de Didymos et Dimorphos, l'astéroïde dévié par la sonde DART en 2022." },
+    { n: "OSIRIS-APEX", grp: "En route", mode: "hz", ag: "NASA", launch: "2016-09-08", wiki: "OSIRIS-REx", en: "OSIRIS-APEX", note: "Ex-OSIRIS-REx : après avoir rapporté des échantillons de Bennu, elle rejoindra Apophis en 2029." },
+    { n: "Hayabusa2", grp: "En route", mode: "hz", ag: "JAXA", launch: "2014-12-03", wiki: "Hayabusa 2", en: "Hayabusa2", note: "Après Ryugu, en route vers le petit astéroïde 1998 KY26 (arrivée en 2031)." },
+    { n: "Tianwen-2", grp: "En route", mode: "near", r: 1.0, dl: 4, ag: "CNSA", launch: "2025-05-28", wiki: "Tianwen-2", approx: true, note: "Arrivée en 2026 auprès de Kamoʻoalewa, quasi-satellite de la Terre, pour en rapporter des échantillons (retour prévu fin 2027)." },
   ];
+  SONDES.forEach(s => { if (s.mode === "hz") attachHZ(s); s.deep = !!s.hyper; });
+  PLANETS_EL.forEach(p => { p.wiki = p.n === "Terre" ? "Terre" : p.n + " (planète)"; p.en = { Mercure: "Mercury", Vénus: "Venus", Terre: "", Mars: "Mars", Jupiter: "Jupiter", Saturne: "Saturn", Uranus: "Uranus", Neptune: "Neptune" }[p.n]; });
 
   // ---------- Positions du jour ----------
   const bodies = {}; // nom -> position héliocentrique (Vector3 scène, ua)
   function computePositions(ms) {
-    PLANETS_EL.concat(SMALL).forEach(o => { o.pos = ecl2scene(helio(o, ms)); bodies[o.n] = o.pos; });
-    INTERSTELLAR.forEach(o => { o.pos = eqDir(o.ra, o.dec).multiplyScalar(o.au0 + o.rate * (ms - o.t0) / (365.25 * DAY)); });
+    PLANETS_EL.forEach(o => { o.pos = ecl2scene(helio(o, ms)); bodies[o.n] = o.pos; });
+    SMALL.concat(INTERSTELLAR).forEach(o => { o.pos = ecl2scene(hzPos(o, ms)); bodies[o.n] = o.pos; });
     const earth = bodies["Terre"];
     SONDES.forEach((s, k) => {
       let p;
       const jitter = (n) => new THREE.Vector3(Math.cos(n * 2.4), Math.sin(n * 1.3) * 0.5, Math.sin(n * 2.4));
-      if (s.mode === "deep") p = eqDir(s.ra, s.dec).multiplyScalar(s.au0 + s.rate * (ms - s.t0) / (365.25 * DAY));
-      else if (s.mode === "orbit") p = ecl2scene(helio(s, ms));
+      if (s.mode === "hz") p = ecl2scene(hzPos(s, ms));
       else if (s.mode === "L1") p = earth.clone().multiplyScalar(0.99).add(jitter(k).multiplyScalar(0.0005));
       else if (s.mode === "L2") p = earth.clone().multiplyScalar(1.01).add(jitter(k).multiplyScalar(0.0005));
       else if (s.mode === "at") p = bodies[s.body].clone().add(jitter(s.off + 1).multiplyScalar(0.0001 * bodies[s.body].length()));
@@ -149,6 +240,7 @@ const PROBES = [];
       s.au = p.length();
       s.fromEarth = p.distanceTo(earth);
     });
+    SMALL.concat(INTERSTELLAR, PLANETS_EL).forEach(o => { o.fromEarth = o.pos.distanceTo(earth); });
   }
 
   // ---------- Affichage sur la carte ----------
@@ -172,6 +264,7 @@ const PROBES = [];
   }
   function addLabel(text, cls) {
     const el = document.createElement("div"); el.className = "lbl " + cls; el.textContent = text; el.style.display = "none";
+    if (!cls.includes("zone")) el.dataset.key = "sol:" + text;
     labelsEl.appendChild(el); return el;
   }
   function particles(n, gen, color, size, op) {
@@ -208,7 +301,9 @@ const PROBES = [];
     });
     INTERSTELLAR.forEach(o => {
       o.mesh = glowSprite(0xffb0e0, 0.07);
-      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([mapPos(eqDir(o.ra, o.dec).multiplyScalar(0.5)), mapPos(o.pos)]),
+      // trajectoire des dix dernières années (quasi rectiligne à cette échelle)
+      const past = ecl2scene(o.hz.r.map((x, k) => x - o.hz.v[k] * 3652));
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([mapPos(past), mapPos(o.pos)]),
         new THREE.LineDashedMaterial({ color: 0xffb0e0, dashSize: 0.04, gapSize: 0.04, transparent: true, opacity: 0.5 }));
       l.computeLineDistances(); group.add(l);
       o.label = addLabel(o.n, "plbl small isl");
@@ -236,9 +331,10 @@ const PROBES = [];
     zoneLbl.forEach(z => { z.label = addLabel(z.n, "plbl zone"); z.posFn = () => z.p; labelsList.push(z); });
     // sondes
     SONDES.forEach(s => {
-      s.mesh = glowSprite(0x9ff0c8, s.mode === "deep" ? 0.12 : 0.05);
+      s.mesh = glowSprite(0x9ff0c8, s.deep ? 0.12 : 0.05);
       s.label = addLabel(s.n, "probelbl");
-      if (s.mode === "deep") {
+      if (s.mode === "hz" && !s.deep) drawOrbit(s, 0x9ff0c8, 0.12); // orbite actuelle autour du Soleil
+      if (s.deep) {
         s.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), mapPos(s.pos)]),
           new THREE.LineDashedMaterial({ color: 0x9ff0c8, dashSize: 0.06, gapSize: 0.05, transparent: true, opacity: 0.5 }));
         s.line.computeLineDistances(); group.add(s.line);
@@ -254,12 +350,12 @@ const PROBES = [];
     let html = "";
     for (const g in groups) {
       html += `<div class="pgroup">${g}</div>`;
-      html += groups[g].map(s => `<div class="prow"><span class="pn">${s.n}<small>${s.note}</small></span>
+      html += groups[g].map(s => `<div class="prow" data-key="sol:${s.n}"><span class="pn">${s.n}<small>${s.note}</small></span>
         <span class="pd">${s.approx ? "≈ " : ""}${fmtDist(s.fromEarth)}<br><small>signal ${fmtSignal(s.fromEarth)}</small></span></div>`).join("");
     }
     html += `<div class="pgroup">Planètes naines, comètes et visiteurs</div>`;
-    html += SMALL.concat(INTERSTELLAR).map(o => `<div class="prow"><span class="pn body">${o.n}<small>${o.kind}${o.note ? " · " + o.note : ""}</small></span>
-      <span class="pd">${o.approx ? "≈ " : ""}${fmtNum(o.pos.length(), 1)} ua<br><small>du Soleil</small></span></div>`).join("");
+    html += SMALL.concat(INTERSTELLAR).map(o => `<div class="prow" data-key="sol:${o.n}"><span class="pn body">${o.n}<small>${o.kind}${o.note ? " · " + o.note : ""}</small></span>
+      <span class="pd">${fmtNum(o.pos.length(), 1)} ua<br><small>du Soleil</small></span></div>`).join("");
     document.getElementById("probeList").innerHTML = html;
     document.getElementById("pbCount").textContent = `${SONDES.length} sondes`;
   }
@@ -301,7 +397,7 @@ const PROBES = [];
       tmp.copy(mp).add(group.position).project(camera);
       if (tmp.z > 1) { s.label.style.display = "none"; return; }
       s.label.style.display = "block";
-      s.label.textContent = s.mode === "deep" ? `${s.n} · ${fmtNum(s.au, 1)} ua` : s.n;
+      s.label.textContent = s.deep ? `${s.n} · ${fmtNum(s.au, 1)} ua` : s.n;
       s.label.style.left = ((tmp.x + 1) / 2 * innerWidth) + "px";
       s.label.style.top = ((1 - tmp.y) / 2 * innerHeight) + "px";
     });
@@ -315,6 +411,21 @@ const PROBES = [];
 
   // ---------- Pour la vue cockpit : positions en années-lumière ----------
   Solar.hideLabels = () => { labelsList.forEach(o => { o.label.style.display = "none"; }); PROBES.forEach(o => { o.label.style.display = "none"; }); };
+  // ---------- Pour les fiches d'information ----------
+  const MOON = { n: "Lune", kind: "satellite naturel", wiki: "Lune", en: "Moon", note: "Le seul astre, après la Terre, où des humains ont marché (1969-1972).", hzId: "301" };
+  Solar.objects = () => {
+    MOON.pos = bodies["Terre"].clone().add(new THREE.Vector3(0.00257, 0, 0)); MOON.fromEarth = 0.00257;
+    const out = [];
+    PLANETS_EL.forEach(o => out.push({ key: "sol:" + o.n, type: "planet", o }));
+    out.push({ key: "sol:Lune", type: "moon", o: MOON });
+    SMALL.forEach(o => out.push({ key: "sol:" + o.n, type: "small", o }));
+    INTERSTELLAR.forEach(o => out.push({ key: "sol:" + o.n, type: "interstellar", o }));
+    SONDES.forEach(o => out.push({ key: "sol:" + o.n, type: "probe", o }));
+    return out;
+  };
+  Solar.HZ_EPOCH = HZ_EPOCH;
+  Solar.earth = () => bodies["Terre"];
+  Solar.fmtDist = fmtDist;
   Solar.earthLy = () => bodies["Terre"].clone().multiplyScalar(AU_LY_);
   Solar.cockpitBodies = () => {
     const out = [];
