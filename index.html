@@ -99,6 +99,23 @@
   #hud .v { font-size: 15px; font-weight: 650; }
   #hudBar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent-2); border-radius: 2px; }
 
+  #cockpitBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; gap: 8px; z-index: 5; }
+  #cockpitBar[hidden], #discovery[hidden] { display: none; }
+  #discovery { position: fixed; right: 16px; top: calc(120px + env(safe-area-inset-top)); width: 300px; max-width: calc(100vw - 32px);
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px 14px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: discIn 0.5s ease-out; }
+  @keyframes discIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #discovery { animation: none; } }
+  #discovery .dk { font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent-2); }
+  #discovery .dn { font-size: 18px; font-weight: 650; margin-top: 2px; }
+  #discovery .dm { font-size: 12px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  #discovery .dd { font-size: 13px; margin-top: 6px; line-height: 1.4; }
+  #loading { position: fixed; right: 16px; bottom: calc(60px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted); }
+  #loading[hidden] { display: none; }
+  .lbl.sky { color: rgba(230,235,255,0.8); font-size: 11px; pointer-events: none; }
+  .lbl.sky.hot { color: var(--accent-2); font-weight: 600; font-size: 13px; }
+  .lbl.sky.dso { color: #ffc2d6; }
+  body.cockpit #panel, body.cockpit #hint, body.cockpit #probeBox, body.cockpit header .tools { display: none; }
   #probeBox { position: fixed; right: 16px; top: calc(56px + env(safe-area-inset-top)); width: 290px; max-width: calc(100vw - 32px);
     background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 10px 14px;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 12px; }
@@ -124,6 +141,9 @@
     #hint { display: none; }
     .chip { padding: 5px 9px; font-size: 12px; white-space: nowrap; }
     header h1 { white-space: nowrap; }
+    #discovery { left: 8px; right: 8px; width: auto; max-width: none; top: calc(104px + env(safe-area-inset-top)); }
+    #cockpitBar { gap: 5px; width: calc(100vw - 16px); justify-content: center; }
+    #cockpitBar .chip { font-size: 12px; padding: 7px 8px; }
     #probeBox { left: 8px; right: 8px; width: auto; max-width: none; top: calc(54px + env(safe-area-inset-top)); }
     #probeBox .ps, #probeBox .pnote { display: none; }
     header h1 { font-size: 15px; }
@@ -179,6 +199,19 @@
   </div>
 </div>
 
+<div id="cockpitBar" hidden>
+  <button class="chip" id="btnView">Vue carte</button>
+  <button class="chip" id="btnFast">Accélérer ×1</button>
+  <button class="chip on" id="btnRel">Relativité : oui</button>
+  <button class="chip" id="btnSkip">Arrivée</button>
+</div>
+<div id="discovery" hidden>
+  <div class="dk" id="discKicker">En approche</div>
+  <div class="dn" id="discName"></div>
+  <div class="dm" id="discMeta"></div>
+  <div class="dd" id="discDesc"></div>
+</div>
+<div id="loading">Chargement du catalogue d'étoiles…</div>
 <div id="probeBox" hidden>
   <h3>Sondes Voyager</h3>
   <div id="probeList"></div>
@@ -239,6 +272,30 @@ const STARS = [
   { n: "Rigel", d: 860, ra: 5.242, dec: -8.20, t: "B8Ia", desc: "Supergéante bleue, pied d'Orion." },
   { n: "Deneb", d: 2600, ra: 20.690, dec: 45.28, t: "A2Ia", desc: "Une des étoiles les plus lumineuses de la galaxie." },
 ];
+
+// Destinations du ciel profond (sz : diamètre réel en années-lumière ; m : numéro Messier)
+const DEEP = [
+  { n: "Hyades", d: 153, ra: 4.45, dec: 15.87, k: "amas ouvert", sz: 18, desc: "L'amas d'étoiles le plus proche du Soleil, en forme de V dans le Taureau." },
+  { n: "Pléiades", m: "M45", d: 444, ra: 3.79, dec: 24.12, k: "amas ouvert", sz: 16, desc: "Les « Sept Sœurs » : un millier de jeunes étoiles bleues encore entourées de poussière." },
+  { n: "Nébuleuse de l'Hélice", d: 650, ra: 22.494, dec: -20.84, k: "nébuleuse planétaire", sz: 2.9, desc: "Surnommée « l'Œil de Dieu » : les couches rejetées par une étoile mourante." },
+  { n: "Nébuleuse d'Orion", m: "M42", d: 1344, ra: 5.588, dec: -5.39, k: "nébuleuse", sz: 24, desc: "Pouponnière d'étoiles visible à l'œil nu sous la ceinture d'Orion." },
+  { n: "Tête de Cheval", d: 1375, ra: 5.683, dec: -2.46, k: "nébuleuse sombre", sz: 3.5, desc: "Nuage de poussière opaque en forme de tête de cheval, découpé sur un fond rougeoyant." },
+  { n: "Nébuleuse de l'Anneau", m: "M57", d: 2300, ra: 18.893, dec: 33.03, k: "nébuleuse planétaire", sz: 1.3, desc: "Ce qui reste d'une étoile comme le Soleil en fin de vie." },
+  { n: "Nébuleuse du Crabe", m: "M1", d: 6500, ra: 5.575, dec: 22.01, k: "rémanent de supernova", sz: 11, desc: "Restes de la supernova observée en 1054, avec un pulsar qui tourne 30 fois par seconde en son cœur." },
+  { n: "Nébuleuse de l'Aigle", m: "M16", d: 7000, ra: 18.313, dec: -13.79, k: "nébuleuse", sz: 70, desc: "Abrite les célèbres Piliers de la création, où naissent de nouvelles étoiles." },
+  { n: "Nébuleuse de la Carène", d: 7500, ra: 10.751, dec: -59.87, k: "nébuleuse", sz: 230, desc: "Immense nuage autour d'Eta Carinae, une étoile géante instable." },
+  { n: "Oméga du Centaure", d: 17090, ra: 13.447, dec: -47.48, k: "amas globulaire", sz: 150, desc: "Le plus grand amas globulaire de la galaxie : environ 10 millions d'étoiles." },
+  { n: "Grand amas d'Hercule", m: "M13", d: 22200, ra: 16.695, dec: 36.46, k: "amas globulaire", sz: 145, desc: "Plusieurs centaines de milliers d'étoiles très anciennes, serrées en boule." },
+  { n: "Centre galactique", d: 26700, ra: 17.761, dec: -29.01, k: "trou noir supermassif", sz: 3000, desc: "Sagittarius A*, trou noir de 4 millions de masses solaires au cœur de la Voie lactée." },
+  { n: "Grand Nuage de Magellan", d: 163000, ra: 5.393, dec: -69.76, k: "galaxie", sz: 32000, desc: "Galaxie satellite de la Voie lactée, visible à l'œil nu depuis l'hémisphère sud." },
+  { n: "Petit Nuage de Magellan", d: 200000, ra: 0.879, dec: -72.83, k: "galaxie", sz: 19000, desc: "Petite galaxie irrégulière, compagne du Grand Nuage." },
+  { n: "Galaxie d'Andromède", m: "M31", d: 2500000, ra: 0.712, dec: 41.27, k: "galaxie", sz: 220000, desc: "La grande galaxie spirale la plus proche. Elle fusionnera avec la nôtre dans environ 4,5 milliards d'années." },
+  { n: "Galaxie du Triangle", m: "M33", d: 2730000, ra: 1.564, dec: 30.66, k: "galaxie", sz: 61000, desc: "Troisième grande galaxie du Groupe local, après Andromède et la Voie lactée." },
+  { n: "Galaxie du Tourbillon", m: "M51", d: 23000000, ra: 13.498, dec: 47.20, k: "galaxie", sz: 76000, desc: "Galaxie spirale aux bras magnifiques, en interaction avec une petite voisine." },
+];
+const DSO_COLOR = { "amas ouvert": 0xbcd4ff, "amas globulaire": 0xffe6b8, "nébuleuse": 0xff8fb0, "nébuleuse sombre": 0xc07a6a,
+  "nébuleuse planétaire": 0x8fe8e0, "rémanent de supernova": 0xa8b8ff, "trou noir supermassif": 0xffc477, "galaxie": 0xe8dcff };
+DEEP.forEach(o => STARS.push({ ...o, t: "DSO" }));
 
 // Planètes connues (a : demi-grand axe en ua ; per : période en jours ; m : masse min. en masses terrestres ; r : rayon en rayons terrestres)
 // hz : zone habitable ; cand : planète candidate, pas encore confirmée
@@ -373,7 +430,8 @@ const LY_KM = 9.4607e12;
 const G_LY_YR2 = 1.0323; // 1 g en années-lumière par an²
 
 // ---------- Utilitaires ----------
-function starColor(t) {
+function starColor(t, k) {
+  if (k) return DSO_COLOR[k] || 0xffffff;
   const c = t[0];
   return { O: 0x9bb0ff, B: 0xaabfff, A: 0xcad7ff, F: 0xf8f7ff, G: 0xfff1c8, K: 0xffd2a1, M: 0xffb07a }[c] || 0xffffff;
 }
@@ -504,22 +562,6 @@ function glowTexture() {
 }
 const GLOW = glowTexture();
 
-// Fond d'étoiles lointaines
-{
-  const n = 4000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = 6000;
-    const s = Math.sqrt(1 - u * u);
-    pos.set([r * s * Math.cos(th), r * u, r * s * Math.sin(th)], i * 3);
-    const c = new THREE.Color().setHSL(0.6 - Math.random() * 0.5, 0.3, 0.55 + Math.random() * 0.4);
-    col.set([c.r, c.g, c.b], i * 3);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.7 })));
-}
-
 // Grille et anneaux de distance
 const gridGroup = new THREE.Group();
 scene.add(gridGroup);
@@ -544,7 +586,7 @@ scene.add(starGroup);
 const labelsEl = document.getElementById("labels");
 STARS.forEach((s, i) => {
   s.real = realPos(s);
-  s.color = starColor(s.t);
+  s.color = starColor(s.t, s.k);
   const mat = new THREE.SpriteMaterial({ map: GLOW, color: s.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const sp = new THREE.Sprite(mat);
   sp.userData.idx = i;
@@ -565,7 +607,7 @@ function layoutStars() {
     s.pos = scenePos(s.real);
     s.sprite.position.copy(s.pos);
     const base = logScale ? 3.2 : 1.6;
-    const k = s.n === "Soleil" ? 1.3 : starSize(s.t);
+    const k = s.n === "Soleil" ? 1.3 : s.k ? 1.7 : starSize(s.t);
     s.sprite.scale.setScalar(base * k);
     s.sprite.userData.baseScale = base * k;
     const g = s.stem.geometry;
@@ -642,7 +684,7 @@ function update(refocus) {
   document.getElementById("destCard").innerHTML = `
     <div class="card">
       <div class="name"><span class="dot" style="background:${hex};color:${hex}"></span>${B.n}</div>
-      <div class="meta">${typeName(B.t)} · à ${fmtLy(B.d)} al du Soleil</div>
+      <div class="meta">${B.k ? B.k[0].toUpperCase() + B.k.slice(1) : typeName(B.t)} · à ${fmtLy(B.d)} al du Soleil</div>
       <div class="desc">${B.desc}</div>
       ${B.p ? `<div class="planets">🪐 ${B.p}</div>` : ""}
       ${planetTable(B)}
@@ -870,8 +912,9 @@ function startTrip() {
   const dist = distance(origin, dest);
   const prof = speedProfile();
   const trip = computeTrip(dist, prof);
-  tripAnim = { t0: performance.now(), dur: Math.min(14000, 6000 + dist * 60), dist, prof, trip,
-    from: STARS[origin].pos.clone(), to: STARS[dest].pos.clone(), fromR: STARS[origin].real.clone(), toR: STARS[dest].real.clone() };
+  tripAnim = { t0: performance.now(), dur: Math.min(14000, 6000 + dist * 60), dist, prof, trip, elapsed: 0, mult: 1,
+    origin, dest, from: STARS[origin].pos.clone(), to: STARS[dest].pos.clone(), fromR: STARS[origin].real.clone(), toR: STARS[dest].real.clone() };
+  if (window.Sky && Sky.ready) Sky.onTripStart(tripAnim);
   ship.visible = trail.visible = true;
   hud.classList.add("on");
   btnGo.textContent = "Arrêter";
@@ -879,12 +922,15 @@ function startTrip() {
   focusOn(tripAnim.from.clone().lerp(tripAnim.to, 0.5), tripAnim.from.distanceTo(tripAnim.to));
 }
 function stopTrip() {
+  if (window.Sky && Sky.ready) Sky.onTripStop();
   tripAnim = null; ship.visible = trail.visible = false; hud.classList.remove("on");
   btnGo.textContent = "Lancer le voyage";
 }
 function stepTrip(now) {
   const T = tripAnim;
-  const u = Math.min(1, (now - T.t0) / T.dur);
+  const dt = Math.min(100, now - (T.last ?? now)); T.last = now;
+  T.elapsed += dt * T.mult;
+  const u = Math.min(1, T.elapsed / T.dur);
   const t = u * T.trip.earth;
   const st = tripState(T.dist, T.prof, T.trip, t);
   const f = T.dist ? Math.min(1, st.x / T.dist) : 1;
@@ -901,8 +947,10 @@ function stepTrip(now) {
   document.getElementById("hudDist").textContent = fmtLy(st.x) + " al";
   document.getElementById("hudSpeed").textContent = fmtSpeed(Math.max(st.beta, 0));
   document.getElementById("hudBar").style.width = (u * 100) + "%";
+  T.u = u; T.f = f; T.t = t; T.st = st;
   if (u >= 1) {
     tripAnim = null;
+    if (window.Sky && Sky.ready) Sky.onTripEnd(T);
     btnGo.textContent = "Relancer le voyage";
     setTimeout(() => { if (!tripAnim) { ship.visible = trail.visible = false; } }, 2500);
   }
@@ -914,6 +962,7 @@ const mouse = new THREE.Vector2();
 let downAt = null;
 renderer.domElement.addEventListener("pointerdown", e => { downAt = { x: e.clientX, y: e.clientY }; });
 renderer.domElement.addEventListener("pointerup", e => {
+  if (window.Sky && Sky.cockpit) return;
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return;
   // choisir l'étoile la plus proche du point touché, à l'écran
   let best = -1, bestD = 28;
@@ -945,13 +994,14 @@ function placeLabels() {
 }
 function loop(now) {
   requestAnimationFrame(loop);
+  if (tripAnim) stepTrip(now);
+  if (window.Sky && Sky.ready && Sky.cockpit) { Sky.cockpitFrame(now); return; }
   if (camAnim) {
     const k = Math.min(1, (now - camAnim.t0) / camAnim.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     controls.target.lerpVectors(camAnim.fromT, camAnim.toT, e);
     camera.position.lerpVectors(camAnim.fromP, camAnim.toP, e);
     if (k >= 1) camAnim = null;
   }
-  if (tripAnim) stepTrip(now);
   // pulsation douce des étoiles sélectionnées
   STARS.forEach((s, i) => {
     const b = s.sprite.userData.baseScale;
@@ -962,6 +1012,7 @@ function loop(now) {
   animateSystems(now);
   updateProbes();
   controls.update();
+  if (window.Sky && Sky.ready) Sky.mapFrame(now);
   renderer.render(scene, camera);
   placeLabels();
 }
@@ -974,5 +1025,6 @@ update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+<script src="sky.js"></script>
 </body>
 </html>

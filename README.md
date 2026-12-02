@@ -2,7 +2,9 @@
 
 Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 
-- 47 vraies étoiles, de Proxima du Centaure à Deneb (distances en années-lumière, positions célestes réelles)
+- Un vrai ciel : 4 500 étoiles placées en 3D à leur distance mesurée, 3 700 étoiles lointaines, la Voie lactée et 107 nébuleuses, amas et galaxies
+- 47 étoiles et 17 objets du ciel profond comme destinations, de Proxima du Centaure à la galaxie du Tourbillon
+- Vue cockpit pendant le voyage : luminosité réelle des étoiles vue depuis le vaisseau, aberration et effet Doppler relativistes, annonces des astres croisés en chemin
 - Les planètes connues de chaque étoile (système solaire, Proxima b, TRAPPIST-1…) avec leur orbite, leur année et leur taille, et une vue 3D animée du système
 - La position actuelle des sondes Voyager 1 et 2, avec leur distance, le temps de trajet de leur signal radio et leur vitesse
 - Choix du départ et de la destination, sur la carte ou dans les listes
@@ -13,3 +15,11 @@ Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 - PWA installable, fonctionne hors ligne
 
 Application statique : il suffit d'ouvrir `index.html` ou de publier le dépôt avec GitHub Pages.
+
+## Sources des données
+
+- Étoiles : Yale Bright Star Catalogue (Hoffleit et Warren, 1991, via NASA HEASARC) et Yale General Catalogue of Trigonometric Stellar Parallaxes (van Altena, Lee et Hoffleit, 1995, via le service VizieR du CDS)
+- Objets du ciel profond et distances des galaxies : Wikidata (CC0)
+- Voie lactée : comptages d'étoiles SAO, carte IRAS et COBE DIRBE (NASA)
+- Tables extraites du paquet [hoshi-stars](https://github.com/johnmorrisdotca/hoshi-stars) de John Morris (licence MIT), qui détaille chaque source dans son fichier NOTICE.md
+- Les étoiles brillantes sans parallaxe fiable sont placées entre 800 et 3 000 années-lumière : leur direction est exacte, leur distance est une approximation
