@@ -1,9 +1,11 @@
 // Cache hors ligne : l'app et ses bibliothèques
-const CACHE = "voyage-stellaire-v4";
+const CACHE = "voyage-stellaire-v5";
 const ASSETS = [
-  "./", "index.html", "sky.js", "data/sky.json", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
+  "./", "index.html", "solar.js", "sky.js", "data/sky.json", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
   "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js",
+  ...["shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "postprocessing/EffectComposer.js", "postprocessing/RenderPass.js",
+    "postprocessing/ShaderPass.js", "postprocessing/UnrealBloomPass.js"].map(f => "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/" + f),
 ];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

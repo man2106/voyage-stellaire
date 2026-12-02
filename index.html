@@ -115,7 +115,45 @@
   .lbl.sky { color: rgba(230,235,255,0.8); font-size: 11px; pointer-events: none; }
   .lbl.sky.hot { color: var(--accent-2); font-weight: 600; font-size: 13px; }
   .lbl.sky.dso { color: #ffc2d6; }
-  body.cockpit #panel, body.cockpit #hint, body.cockpit #probeBox, body.cockpit header .tools { display: none; }
+  .lbl.sky.near { color: #ffe3a8; }
+  .lbl.sky.near.probe { color: #9ff0c8; font-size: 10px; }
+  body.cockpit #panel, body.cockpit #hint, body.cockpit #probeBox, body.cockpit header .tools, body.cockpit #hud { display: none; }
+  #cockpit { position: fixed; inset: 0; pointer-events: none; display: none; }
+  body.cockpit #cockpit { display: block; }
+  body.cockpit.noframe #cockpit .frame { display: none; }
+  body.cockpit.noframe #cockpit .dash { background: none; border: none; }
+  #cockpit .frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #cockpit .strut { stroke: #3a4a7a; stroke-width: 2; vector-effect: non-scaling-stroke; opacity: 0.8; }
+  #cockpit .rivet { stroke: #6f80b8; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  #cockpit .dash { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(62px + env(safe-area-inset-bottom));
+    display: flex; gap: 12px; align-items: stretch; }
+  #cockpit .screen { background: linear-gradient(180deg, rgba(10,22,40,0.92), rgba(6,12,24,0.92)); border: 1px solid rgba(110,170,255,0.35);
+    border-radius: 12px; padding: 8px 12px; color: #cfe3ff; box-shadow: 0 0 18px rgba(80,150,255,0.15) inset, 0 0 12px rgba(80,150,255,0.12);
+    font-variant-numeric: tabular-nums; }
+  #cockpit .gauge { width: 130px; text-align: center; position: relative; }
+  #cockpit .gauge svg { width: 106px; height: 60px; display: block; margin: 0 auto; }
+  #cockpit .track { fill: none; stroke: rgba(120,160,230,0.2); stroke-width: 8; stroke-linecap: round; }
+  #cockpit .arc { fill: none; stroke: #7fd0ff; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 157; stroke-dashoffset: 157; filter: drop-shadow(0 0 4px #7fd0ff); }
+  #cockpit .gv { font-size: 16px; font-weight: 650; margin-top: -18px; }
+  #cockpit .gk, #cockpit .nk, #cockpit .ck { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: #7f9cc8; }
+  #cockpit .nav { width: 260px; }
+  #cockpit .nv { font-size: 17px; font-weight: 650; color: #ffd98a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #cockpit .nd { font-size: 12px; color: #a9c2e8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #cockpit .bar { height: 4px; border-radius: 2px; background: rgba(120,160,230,0.2); margin-top: 6px; overflow: hidden; }
+  #cockpit .bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7fd0ff, #ffd98a); }
+  #cockpit .clocks { width: 150px; display: flex; flex-direction: column; gap: 3px; justify-content: center; }
+  #cockpit .clocks div { display: flex; justify-content: space-between; gap: 8px; }
+  #cockpit .cv { font-size: 13px; font-weight: 600; }
+  .pbtoggle { all: unset; display: flex; align-items: baseline; justify-content: space-between; width: 100%; cursor: pointer; }
+  .pbtoggle span { font-size: 11px; color: var(--muted); }
+  #probeList { max-height: 46vh; overflow-y: auto; }
+  #probeBox.min #probeList, #probeBox.min .pnote { display: none; }
+  .pgroup { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 8px 0 2px; }
+  .prow { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid rgba(255,255,255,0.05); }
+  .prow .pn { color: #9ff0c8; }
+  .prow .pn.body { color: var(--text); }
+  .prow .pn small { color: var(--muted); font-size: 11px; display: block; }
+  .prow .pd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
   #probeBox { position: fixed; right: 16px; top: calc(56px + env(safe-area-inset-top)); width: 290px; max-width: calc(100vw - 32px);
     background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 10px 14px;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 12px; }
@@ -142,11 +180,26 @@
     .chip { padding: 5px 9px; font-size: 12px; white-space: nowrap; }
     header h1 { white-space: nowrap; }
     #discovery { left: 8px; right: 8px; width: auto; max-width: none; top: calc(104px + env(safe-area-inset-top)); }
-    #cockpitBar { gap: 5px; width: calc(100vw - 16px); justify-content: center; }
+    #cockpitBar { gap: 5px; width: calc(100vw - 16px); justify-content: center; flex-wrap: wrap; }
+    #cockpit .dash { bottom: calc(96px + env(safe-area-inset-bottom)); gap: 6px; width: calc(100vw - 16px); justify-content: center; }
+    #cockpit .gauge { width: 92px; padding: 6px; }
+    #cockpit .gauge svg { width: 80px; height: 46px; }
+    #cockpit .gv { font-size: 13px; margin-top: -14px; }
+    #cockpit .nav { width: auto; flex: 1; min-width: 0; padding: 6px 10px; }
+    #cockpit .nv { font-size: 14px; }
+    #cockpit .dash { flex-wrap: wrap; }
+    #cockpit .clocks { display: flex; flex-direction: row; order: 3; width: 100%; justify-content: space-around; padding: 4px 8px; gap: 8px; }
+    #cockpit .clocks > div { display: flex; gap: 6px; align-items: baseline; margin: 0; }
+    #cockpit .clocks .ck { font-size: 10px; }
+    #cockpit .clocks .cv { font-size: 12px; }
     #cockpitBar .chip { font-size: 12px; padding: 7px 8px; }
     #probeBox { left: 8px; right: 8px; width: auto; max-width: none; top: calc(54px + env(safe-area-inset-top)); }
-    #probeBox .ps, #probeBox .pnote { display: none; }
-    header h1 { font-size: 15px; }
+    #probeBox .pnote { display: none; }
+    #probeList { max-height: 32vh; }
+    header h1 { font-size: 14px; }
+    header { padding-left: 10px; padding-right: 10px; gap: 8px; }
+    header .tools { gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    header .tools .chip { font-size: 11.5px; padding: 5px 7px; }
     #hud { gap: 12px; padding: 6px 10px; width: calc(100vw - 16px); justify-content: space-between; }
     #hud .v { font-size: 13px; }
   }
@@ -160,7 +213,8 @@
   <h1>Voyage <span>stellaire</span></h1>
   <div class="tools">
     <button class="chip on" id="btnScale" title="Échelle compressée pour voir les étoiles lointaines">Échelle log</button>
-    <button class="chip" id="btnProbes" title="Voir les sondes Voyager">Voyager</button>
+    <button class="chip" id="btnProbes" title="Système solaire, sondes et comètes">Sondes</button>
+    <button class="chip on" id="btnQuality" title="Qualité d'image">HD</button>
     <button class="chip" id="btnGrid">Grille</button>
   </div>
 </header>
@@ -199,10 +253,48 @@
   </div>
 </div>
 
+<div id="cockpit" aria-hidden="true">
+  <svg class="frame" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#151a2c"/><stop offset="0.5" stop-color="#0b0e1a"/><stop offset="1" stop-color="#05070e"/>
+      </linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#9fc4ff" stop-opacity="0.07"/><stop offset="0.35" stop-color="#9fc4ff" stop-opacity="0"/>
+        <stop offset="0.8" stop-color="#9fc4ff" stop-opacity="0"/><stop offset="1" stop-color="#9fc4ff" stop-opacity="0.05"/>
+      </linearGradient>
+    </defs>
+    <path fill="url(#hull)" fill-rule="evenodd" d="M0 0H1000V1000H0Z M70 40 Q500 -10 930 40 Q985 300 960 640 Q500 700 40 640 Q15 300 70 40Z"/>
+    <path fill="url(#glass)" d="M70 40 Q500 -10 930 40 Q985 300 960 640 Q500 700 40 640 Q15 300 70 40Z"/>
+    <path class="strut" d="M500 0 L500 22" />
+    <path class="strut" d="M70 40 Q500 -10 930 40 Q985 300 960 640 Q500 700 40 640 Q15 300 70 40Z" fill="none"/>
+    <path class="rivet" d="M120 70h4M876 70h4M90 600h4M906 600h4"/>
+  </svg>
+  <div class="dash">
+    <div class="screen gauge">
+      <svg viewBox="0 0 120 70"><path class="track" d="M10 64 A50 50 0 0 1 110 64"/><path id="gArc" class="arc" d="M10 64 A50 50 0 0 1 110 64"/></svg>
+      <div class="gv" id="dSpeed">0</div><div class="gk">vitesse</div>
+    </div>
+    <div class="screen nav">
+      <div class="nk">Cap sur</div>
+      <div class="nv" id="dDest">—</div>
+      <div class="nd" id="dLeft">—</div>
+      <div class="bar"><span id="dBar"></span></div>
+      <div class="nd" id="dNear"></div>
+    </div>
+    <div class="screen clocks">
+      <div><span class="ck">Terre</span><span class="cv" id="dEarth">0</span></div>
+      <div><span class="ck">À bord</span><span class="cv" id="dShip">0</span></div>
+      <div><span class="ck">Temps ralenti</span><span class="cv" id="dGamma">×1</span></div>
+    </div>
+  </div>
+</div>
 <div id="cockpitBar" hidden>
   <button class="chip" id="btnView">Vue carte</button>
+  <button class="chip" id="btnFront">Regarder derrière</button>
   <button class="chip" id="btnFast">Accélérer ×1</button>
   <button class="chip on" id="btnRel">Relativité : oui</button>
+  <button class="chip" id="btnFrame">Cockpit : oui</button>
   <button class="chip" id="btnSkip">Arrivée</button>
 </div>
 <div id="discovery" hidden>
@@ -213,14 +305,22 @@
 </div>
 <div id="loading">Chargement du catalogue d'étoiles…</div>
 <div id="probeBox" hidden>
-  <h3>Sondes Voyager</h3>
+  <button class="pbtoggle" id="pbToggle" aria-expanded="true">
+    <h3>Système solaire aujourd'hui</h3><span id="pbCount"></span>
+  </button>
   <div id="probeList"></div>
-  <p class="pnote">Positions estimées pour aujourd'hui à partir de leur vitesse. Distances depuis le Soleil.</p>
+  <p class="pnote">Planètes, planètes naines et comètes à leur position calculée pour aujourd'hui. Les sondes en route ont une position approximative (≈). Distances depuis la Terre.</p>
 </div>
 <div id="hint">Glisse pour tourner, pince ou molette pour zoomer. Touche une étoile pour en faire ta destination.</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
 // ---------- Données : étoiles réelles (distance en années-lumière, AD en heures, Déc en degrés) ----------
 const STARS = [
@@ -755,7 +855,7 @@ const systems = new Map(); // index étoile -> { group, planets: [{mesh, label, 
 const planetGeo = new THREE.SphereGeometry(1, 20, 14);
 function buildSystem(i) {
   const s = STARS[i], list = PLANETS[s.n];
-  if (!list) return null;
+  if (!list || i === 0) return null; // le système solaire est dans solar.js
   const group = new THREE.Group();
   group.position.copy(s.pos);
   // plan orbital propre à chaque système, fixe d'une session à l'autre
@@ -796,73 +896,6 @@ function syncSystems() {
     else { const b = buildSystem(i); if (b) systems.set(i, b); }
   });
 }
-// ---------- Sondes Voyager ----------
-// Distances au 15 novembre 2026 (Voyager 1 franchit alors un jour-lumière), puis vitesse de fuite moyenne
-const PROBES = [
-  { n: "Voyager 1", launch: "5 septembre 1977", au0: 173.1, auPerYr: 3.58, kms: 17.0, ra: 17.22, dec: 12.2,
-    note: "dans l'espace interstellaire depuis 2012, en route vers la constellation d'Ophiuchus" },
-  { n: "Voyager 2", launch: "20 août 1977", au0: 143.9, auPerYr: 3.25, kms: 15.4, ra: 20.13, dec: -60.0,
-    note: "dans l'espace interstellaire depuis 2018, en route vers la constellation du Paon" },
-];
-const PROBE_EPOCH = Date.UTC(2026, 10, 15);
-const AU_KM = 1.495978707e8;
-function probeAU(pr, ms = Date.now()) { return pr.au0 + pr.auPerYr * (ms - PROBE_EPOCH) / (365.25 * 864e5); }
-const probeGroup = new THREE.Group();
-scene.add(probeGroup);
-PROBES.forEach(pr => {
-  const a = pr.ra * 15 * Math.PI / 180, d = pr.dec * Math.PI / 180;
-  pr.dir = new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.sin(d), -Math.cos(d) * Math.sin(a));
-  pr.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x9ff0c8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  pr.sprite.scale.setScalar(0.22);
-  pr.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
-    new THREE.LineDashedMaterial({ color: 0x9ff0c8, dashSize: 0.06, gapSize: 0.05, transparent: true, opacity: 0.6 }));
-  probeGroup.add(pr.sprite, pr.line);
-  pr.label = document.createElement("div");
-  pr.label.className = "lbl probelbl"; pr.label.style.display = "none";
-  labelsEl.appendChild(pr.label);
-});
-function fmtSignal(au) {
-  const h = au * 499.005 / 3600;
-  return h < 48 ? fmtNum(h, 1) + " h" : fmtNum(h / 24, 1) + " jours";
-}
-function updateProbes() {
-  const sun = STARS[0];
-  probeGroup.position.copy(sun.pos);
-  const near = camera.position.distanceTo(sun.pos) < 14;
-  probeGroup.visible = near;
-  const tmp = new THREE.Vector3();
-  PROBES.forEach(pr => {
-    const au = probeAU(pr);
-    const r = orbitRadius(au, PLANETS["Soleil"]);
-    pr.sprite.position.copy(pr.dir).multiplyScalar(r);
-    pr.line.geometry.setFromPoints([new THREE.Vector3(), pr.sprite.position.clone()]);
-    pr.line.computeLineDistances();
-    pr.au = au;
-    if (!near) { pr.label.style.display = "none"; return; }
-    pr.sprite.getWorldPosition(tmp);
-    const p = tmp.project(camera);
-    if (p.z > 1) { pr.label.style.display = "none"; return; }
-    pr.label.style.display = "block";
-    pr.label.textContent = `${pr.n} · ${fmtNum(au, 1)} ua`;
-    pr.label.style.left = ((p.x + 1) / 2 * innerWidth) + "px";
-    pr.label.style.top = ((1 - p.y) / 2 * innerHeight) + "px";
-  });
-  const box = document.getElementById("probeBox");
-  if (box.hidden !== !near) box.hidden = !near;
-  if (near) {
-    const html = PROBES.map(pr => {
-      const prox = 4.24 / (pr.kms / C_KMS);
-      return `<div class="probe"><b>${pr.n}</b>
-        <div class="pv">${fmtNum(pr.au, 1)} ua · ${fmtNum(pr.au * AU_KM / 1e9, 1)} milliards de km</div>
-        <div class="ps">Son signal radio met ${fmtSignal(pr.au)} à nous parvenir. Vitesse ${fmtNum(pr.kms, 1)} km/s.<br>
-        Lancée le ${pr.launch}, ${pr.note}.<br>À cette vitesse, il lui faudrait ${fmtNum(Math.round(prox / 1000) * 1000, 0)} ans pour parcourir la distance de Proxima.</div></div>`;
-    }).join("");
-    const el = document.getElementById("probeList");
-    if (el.innerHTML !== html) el.innerHTML = html;
-  }
-}
-document.getElementById("btnProbes").onclick = () => { stopTrip(); viewSystem(0, 6.5); };
-
 let systemView = null;
 function viewSystem(i, distBase = 4.2) {
   systemView = i;
@@ -913,9 +946,12 @@ function startTrip() {
   const prof = speedProfile();
   const trip = computeTrip(dist, prof);
   tripAnim = { t0: performance.now(), dur: Math.min(14000, 6000 + dist * 60), dist, prof, trip, elapsed: 0, mult: 1,
-    origin, dest, from: STARS[origin].pos.clone(), to: STARS[dest].pos.clone(), fromR: STARS[origin].real.clone(), toR: STARS[dest].real.clone() };
-  if (window.Sky && Sky.ready) Sky.onTripStart(tripAnim);
+    origin, dest, from: STARS[origin].pos.clone(), to: STARS[dest].pos.clone(), fromR: STARS[origin].real.clone(), toR: STARS[dest].real.clone(),
+    x0: origin === 0 ? 0.003 * AU_LY : stopDistance(origin), stopDist: stopDistance(dest) };
+  // depuis le Soleil, on part de la Terre
+  if (origin === 0 && window.Solar && Solar.ready) tripAnim.fromR = Solar.earthLy();
   ship.visible = trail.visible = true;
+  if (window.Sky && Sky.ready) Sky.onTripStart(tripAnim);
   hud.classList.add("on");
   btnGo.textContent = "Arrêter";
   if (innerWidth <= 640) { document.getElementById("panel").classList.add("min"); document.getElementById("btnCollapse").textContent = "▴"; }
@@ -926,14 +962,45 @@ function stopTrip() {
   tripAnim = null; ship.visible = trail.visible = false; hud.classList.remove("on");
   btnGo.textContent = "Lancer le voyage";
 }
+// distance d'arrêt près d'une destination (années-lumière) : on s'arrête dans son système, pas dans l'astre
+const AU_LY = 1 / 63241.077;
+function stopDistance(i) {
+  const s = STARS[i];
+  if (s.sz) return s.sz * 1.6;
+  if (i === 0) return 1.2 * AU_LY;
+  const pl = PLANETS[s.n];
+  if (pl) return Math.max(0.12, 3 * Math.max(...pl.map(p => p.a))) * AU_LY;
+  return 3 * AU_LY;
+}
+// temps terrestre pour avoir parcouru x (inverse de tripState)
+function timeAtX(x, T) {
+  if (T.prof.mode === "const") return x / T.prof.beta;
+  const a = T.prof.a, half = T.dist / 2;
+  const leg = xx => Math.sqrt((a * xx + 1) ** 2 - 1) / a;
+  return x <= half ? leg(Math.max(0, x)) : T.trip.earth - leg(Math.max(0, T.dist - x));
+}
+// distance affichée : départ et arrivée ralentis (échelle log), croisière au rythme réel
+function displayX(u, T) {
+  const x0 = T.x0, x1 = Math.max(x0, T.dist - T.stopDist), L = x1 - x0;
+  if (L <= 0) return x1;
+  const A = 0.13, B = 0.12, near = Math.min(250 * AU_LY, L * 0.05);
+  const ramp = v => near * (Math.pow(10, 3 * v) - 1) / 999;
+  if (u < A) return x0 + ramp(u / A);
+  if (u > 1 - B) return x1 - ramp((1 - u) / B);
+  const v = (u - A) / (1 - A - B);
+  const tA = timeAtX(x0 + near, T), tB = timeAtX(x1 - near, T);
+  return tripState(T.dist, T.prof, T.trip, tA + (tB - tA) * v).x;
+}
 function stepTrip(now) {
   const T = tripAnim;
   const dt = Math.min(100, now - (T.last ?? now)); T.last = now;
   T.elapsed += dt * T.mult;
   const u = Math.min(1, T.elapsed / T.dur);
-  const t = u * T.trip.earth;
+  const x = displayX(u, T);
+  const t = timeAtX(x, T);
   const st = tripState(T.dist, T.prof, T.trip, t);
-  const f = T.dist ? Math.min(1, st.x / T.dist) : 1;
+  st.x = x;
+  const f = T.dist ? Math.min(1, x / T.dist) : 1;
   // la position suit la ligne réelle, projetée dans l'échelle courante
   const real = T.fromR.clone().lerp(T.toR, f);
   const p = logScale ? scenePos(real) : real;
@@ -1005,15 +1072,15 @@ function loop(now) {
   // pulsation douce des étoiles sélectionnées
   STARS.forEach((s, i) => {
     const b = s.sprite.userData.baseScale;
-    const close = systems.has(i) && camera.position.distanceTo(s.pos) < 14;
+    const close = (systems.has(i) || i === 0) && camera.position.distanceTo(s.pos) < 14;
     s.sprite.scale.setScalar(close ? 0.3 : i === dest || i === origin ? b * (1.35 + 0.12 * Math.sin(now / 300)) : b);
     s.sprite.material.opacity = systemView !== null && i !== systemView && camera.position.distanceTo(s.pos) < 8 ? 0.2 : 1;
   });
   animateSystems(now);
-  updateProbes();
+  if (window.updateProbes) updateProbes();
   controls.update();
   if (window.Sky && Sky.ready) Sky.mapFrame(now);
-  renderer.render(scene, camera);
+  if (window.Sky && Sky.render) Sky.render(camera); else renderer.render(scene, camera);
   placeLabels();
 }
 addEventListener("resize", () => {
@@ -1025,6 +1092,7 @@ update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+<script src="solar.js"></script>
 <script src="sky.js"></script>
 </body>
 </html>

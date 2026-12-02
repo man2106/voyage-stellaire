@@ -24,10 +24,10 @@
     "nébuleuse planétaire": "nébuleuse planétaire", "rémanent de supernova": "rémanent de supernova", "autre": "objet du ciel profond" };
 
   // ---------- Textures procédurales des objets du ciel profond ----------
-  function makeTex(draw, size = 128) {
+  function makeTex(draw, size = 256) {
     const c = document.createElement("canvas"); c.width = c.height = size;
-    const g = c.getContext("2d"); draw(g, size);
-    const t = new THREE.CanvasTexture(c); return t;
+    const g = c.getContext("2d"); g.scale(size / 128, size / 128); draw(g, 128);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   }
   let seed = 12345;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -46,6 +46,11 @@
         blob(g, c + Math.cos(a) * r, c + Math.sin(a) * r * 0.55, 2 + rnd() * 3, rnd() < 0.3 ? "255,170,200" : "190,210,255", 0.35);
       }
       blob(g, c, c, S * 0.16, "255,240,210", 0.95);
+      for (let i = 0; i < 120; i++) { // poussière sombre le long des bras
+        const arm = i % 2, t = 0.4 + rnd() * 2.6, r = 4 + t * S * 0.13, a = t * 1.9 + arm * Math.PI + 0.25;
+        g.globalCompositeOperation = "destination-out"; blob(g, c + Math.cos(a) * r, c + Math.sin(a) * r * 0.55, 1.5 + rnd() * 2, "0,0,0", 0.25);
+      }
+      g.globalCompositeOperation = "source-over";
     }),
     "amas globulaire": makeTex((g, S) => {
       const c = S / 2; blob(g, c, c, S * 0.42, "255,230,180", 0.5);
@@ -88,15 +93,16 @@
   const starUniforms = {
     uLog: { value: 1 }, uCockpit: { value: 0 }, uViewer: { value: new THREE.Vector3() },
     uBeta: { value: 0 }, uVel: { value: new THREE.Vector3(1, 0, 0) }, uLim: { value: 9 },
-    uPix: { value: Math.min(window.devicePixelRatio || 1, 2) }, uFade: { value: 1 },
+    uPix: { value: Math.min(window.devicePixelRatio || 1, 2) }, uFade: { value: 1 }, uClamp: { value: -99 }, uOffset: { value: new THREE.Vector3() },
   };
   const STAR_VS = `
-    uniform float uLog, uCockpit, uBeta, uLim, uPix, uFade;
-    uniform vec3 uViewer, uVel;
+    uniform float uLog, uCockpit, uBeta, uLim, uPix, uFade, uClamp;
+    uniform vec3 uViewer, uVel, uOffset;
     attribute float aMag;
     attribute float aTemp;
     varying vec3 vColor;
     varying float vAlpha;
+    varying float vSize;
     vec3 tempColor(float t) {
       t = clamp(t, 1200.0, 40000.0) / 100.0;
       float r = t <= 66.0 ? 1.0 : clamp(1.292936 * pow(t - 60.0, -0.1332047), 0.0, 1.0);
@@ -111,7 +117,7 @@
       float D = 1.0;
       if (uCockpit > 0.5) {
         vec3 rel = real - uViewer;
-        float d = max(length(rel), 1e-5);
+        float d = max(length(rel), 1e-12);
         vec3 n = rel / d;
         if (uBeta > 0.0005) {
           float c = dot(n, uVel);
@@ -123,7 +129,7 @@
           float gam = 1.0 / sqrt(1.0 - uBeta * uBeta);
           D = 1.0 / (gam * (1.0 - uBeta * c));
         }
-        p = uViewer + n * min(d, 5.0e7);
+        p = uOffset + uViewer + n * clamp(d, 1.0, 5.0e7);
         app = aMag + 5.0 * log(d / 32.6156) / log(10.0) - 7.5 * log(D) / log(10.0);
       } else {
         float d = length(real);
@@ -133,21 +139,29 @@
       }
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       gl_Position = projectionMatrix * mv;
+      app = max(app, uClamp);
       float b = uLim - app;
       vColor = tempColor(aTemp * D);
       vAlpha = clamp(0.2 + b * 0.45, 0.0, 1.0) * uFade;
-      gl_PointSize = b <= 0.0 ? 0.0 : clamp(1.4 + b * 1.25, 1.0, 64.0) * uPix;
+      vSize = b <= 0.0 ? 0.0 : clamp(1.4 + b * 1.25, 1.0, 72.0);
+      gl_PointSize = vSize * uPix;
     }`;
   const STAR_FS = `
     varying vec3 vColor;
     varying float vAlpha;
+    varying float vSize;
     void main() {
       vec2 q = gl_PointCoord * 2.0 - 1.0;
       float r2 = dot(q, q);
       if (r2 > 1.0 || vAlpha <= 0.0) discard;
-      float core = exp(-r2 * 22.0);
-      float halo = exp(-r2 * 4.5) * 0.4;
-      gl_FragColor = vec4(vColor * (core * 1.3 + halo) + vec3(core * 0.35), (core + halo) * vAlpha);
+      float k0 = smoothstep(24.0, 72.0, vSize); // astres très brillants : disque éblouissant plus large
+      float core = exp(-r2 * mix(22.0, 7.0, k0));
+      float halo = exp(-r2 * 4.5) * (0.4 + 0.4 * k0);
+      // aigrettes de diffraction pour les astres les plus brillants
+      float k = smoothstep(16.0, 44.0, vSize);
+      float spike = k * 0.55 * (exp(-abs(q.x) * 70.0) * exp(-abs(q.y) * 2.8) + exp(-abs(q.y) * 70.0) * exp(-abs(q.x) * 2.8)) * (1.0 - r2);
+      float glow = core + halo + spike;
+      gl_FragColor = vec4(vColor * (core * 1.3 + halo + spike) + vec3(core * 0.35 + spike * 0.3), glow * vAlpha);
     }`;
 
   // ---------- Shader de la Voie lactée ----------
@@ -195,8 +209,52 @@
   let points, mwMesh, catalog = [], dsoList = [], labelObjs = [];
   const skyGroup = new THREE.Group();
   scene.add(skyGroup);
-  const cockpitCam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 1e-5, 1e9);
-  addEventListener("resize", () => { cockpitCam.aspect = innerWidth / innerHeight; cockpitCam.updateProjectionMatrix(); });
+  const cockpitCam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.01, 1e9);
+  addEventListener("resize", () => {
+    cockpitCam.aspect = innerWidth / innerHeight; cockpitCam.updateProjectionMatrix();
+    if (composer) { composer.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth / 2, innerHeight / 2); }
+  });
+
+  // ---------- Qualité : halo lumineux (bloom) ----------
+  let composer = null, bloom = null, renderPass = null;
+  const btnQuality = document.getElementById("btnQuality");
+  let hdPref = null;
+  try { hdPref = localStorage.getItem("vs-hd"); } catch (e) {}
+  Sky.hd = hdPref !== "0";
+  try {
+    if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass) {
+      composer = new THREE.EffectComposer(renderer);
+      renderPass = new THREE.RenderPass(scene, camera);
+      composer.addPass(renderPass);
+      bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.85, 0.5, 0.5);
+      composer.addPass(bloom);
+      composer.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth / 2, innerHeight / 2);
+    }
+  } catch (e) { console.warn("bloom indisponible", e); composer = null; }
+  function setHD(on, save) {
+    Sky.hd = on && !!composer;
+    btnQuality.classList.toggle("on", Sky.hd);
+    btnQuality.title = Sky.hd ? "Haute qualité (halo lumineux) : activée" : "Haute qualité : désactivée";
+    if (save) try { localStorage.setItem("vs-hd", on ? "1" : "0"); } catch (e) {}
+  }
+  setHD(Sky.hd, false);
+  btnQuality.onclick = () => { setHD(!Sky.hd, true); perf.manual = true; };
+  // si l'appareil peine, on coupe le halo tout seul (une fois)
+  const perf = { n: 0, sum: 0, last: 0, manual: hdPref !== null, done: false };
+  Sky.render = (cam) => {
+    const now = performance.now();
+    if (Sky.hd && !perf.done && !perf.manual && perf.last) {
+      const dt = now - perf.last;
+      if (dt < 500) { perf.sum += dt; perf.n++; }
+      if (perf.n >= 120) {
+        if (perf.sum / perf.n > 40) setHD(false, false);
+        perf.done = true;
+      }
+    }
+    perf.last = now;
+    if (Sky.hd && composer) { renderPass.camera = cam; composer.render(); }
+    else renderer.render(scene, cam);
+  };
 
   function buildMilkyWay(mw) {
     const text = atob(mw.packed);
@@ -262,6 +320,7 @@
       if (best) {
         const m = best.M + 5 * Math.log10(best.ly / 32.6156);
         best.ly = s.d; best.M = m - 5 * Math.log10(s.d / 32.6156); best.name = s.n; best.app = s;
+        best.dir = dir; best.ra = s.ra * 15; best.dec = s.dec; // même position que la destination
       } else {
         catalog.push({ ra: s.ra * 15, dec: s.dec, ly: s.d, M: spToAbsMag(s.t), bv: spToBV(s.t), name: s.n, app: s });
       }
@@ -332,7 +391,7 @@
   const tmpV = new THREE.Vector3();
   function aberrate(real, viewer, beta, vel, out) {
     const rel = tmpV.copy(real).sub(viewer);
-    const d = Math.max(rel.length(), 1e-5);
+    const d = Math.max(rel.length(), 1e-14);
     const n = rel.divideScalar(d);
     let D = 1;
     if (beta > 0.0005) {
@@ -342,7 +401,7 @@
       n.copy(vel).multiplyScalar(cp).addScaledVector(perp, Math.sqrt(Math.max(0, 1 - cp * cp)));
       D = 1 / (Math.sqrt(1 - beta * beta) ** -1 * (1 - beta * c));
     }
-    out.copy(viewer).addScaledVector(n, Math.min(d, 5e7));
+    out.copy(viewer).addScaledVector(n, Math.min(Math.max(d, 1), 5e7));
     return { d, D };
   }
 
@@ -353,9 +412,103 @@
   const disc = document.getElementById("discovery");
 
   function shipReal(T) {
-    const L = T.dist, f = T.f ?? 0;
-    const stop = L > 0.01 ? Math.max(0, 1 - (T.stopDist || 0.0015) / L) : 1; // on s'arrête juste avant l'astre
-    return T.fromR.clone().lerp(T.toR, f * stop);
+    const head = T.toR.clone().sub(T.fromR);
+    const L = head.length();
+    if (L < 1e-12) return T.fromR.clone();
+    const x = T.st ? T.st.x : (T.x0 || 0);
+    // x est compté sur la distance catalogue (T.dist) : on le ramène au segment réel pour arriver pile au bon endroit
+    return T.fromR.clone().addScaledVector(head, Math.min(1, x / Math.max(T.dist, 1e-12)));
+  }
+  const AU = 63241.077;
+  const fmtDist = (d) => d < 0.03 ? `${fmtNum(d * AU, d * AU < 10 ? 2 : d * AU < 100 ? 1 : 0)} ua` : `${fmtLy(d)} al`;
+
+  // ---------- Astres proches visibles du cockpit : planètes, sondes, comètes, exoplanètes ----------
+  // Chaque groupe est positionné par rapport à son étoile (ancre) : en float32, une position à 40 al
+  // n'a qu'une précision d'environ 0,1 ua, trop peu pour voir un système planétaire de près.
+  let nearSets = [], solarObjs = [], hiddenCat = [];
+  function makeSet(list, anchor, clamp) {
+    const n = list.length;
+    const pos = new Float32Array(n * 3), mag = new Float32Array(n), temp = new Float32Array(n);
+    list.forEach((o, i) => { const r = o.real.clone().sub(anchor); pos.set([r.x, r.y, r.z], i * 3); mag[i] = o.mag; temp[i] = o.temp; });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("aMag", new THREE.BufferAttribute(mag, 1));
+    geo.setAttribute("aTemp", new THREE.BufferAttribute(temp, 1));
+    const uniforms = Object.assign({}, starUniforms, { uClamp: { value: clamp }, uViewer: { value: new THREE.Vector3() }, uOffset: { value: anchor.clone() } });
+    const pts = new THREE.Points(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: STAR_VS, fragmentShader: STAR_FS,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    pts.frustumCulled = false; pts.visible = Sky.cockpit;
+    skyGroup.add(pts);
+    nearSets.push({ pts, uniforms, anchor: anchor.clone() });
+  }
+  function clearNearBodies() {
+    nearSets.forEach(n => { skyGroup.remove(n.pts); n.pts.geometry.dispose(); n.pts.material.dispose(); });
+    nearSets = [];
+    solarObjs.forEach(o => o.label.remove()); solarObjs = [];
+    if (hiddenCat.length && points) {
+      const a = points.geometry.attributes.aMag;
+      hiddenCat.forEach(h => { a.array[h.i] = h.M; }); a.needsUpdate = true;
+    }
+    hiddenCat = [];
+  }
+  function buildNearBodies(T) {
+    clearNearBodies();
+    const zero = new THREE.Vector3();
+    const solar = (window.Solar && Solar.ready) ? Solar.cockpitBodies() : [];
+    if (solar.length) makeSet(solar, zero, -1.5);
+    const head = T.toR.clone().sub(T.fromR).normalize();
+    const e1 = new THREE.Vector3(0, 1, 0).cross(head); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize();
+    const e2 = head.clone().cross(e1).normalize();
+    const extra = [];
+    [T.origin, T.dest].forEach(i => {
+      const s = STARS[i];
+      if (i === 0 || s.k) return;
+      // l'étoile elle-même, retirée du catalogue pendant le voyage
+      const ci = catalog.findIndex(c => c.app === s);
+      if (ci >= 0) {
+        const c = catalog[ci];
+        hiddenCat.push({ i: ci, M: c.M });
+        points.geometry.attributes.aMag.array[ci] = 99;
+        makeSet([{ real: s.real, mag: c.M, temp: bvToTemp(c.bv) }], s.real, -99);
+      }
+      const planets = [];
+      (PLANETS[s.n] || []).forEach((p, k) => {
+        const ang = hash01(k * 3.1 + i * 7.7) * 6.283;
+        const off = e1.clone().multiplyScalar(Math.cos(ang)).add(e2.clone().multiplyScalar(0.75 * Math.sin(ang)).addScaledVector(head, 0.66 * Math.sin(ang)));
+        planets.push({ name: p.n, real: s.real.clone().addScaledVector(off.normalize(), p.a / AU), mag: 31 - 1.3 * Math.log10(Math.max(p.m || 1, 0.05)),
+          temp: (p.m || 1) > 50 ? 4800 : 6000, kind: "exoplanète" });
+      });
+      if (planets.length) { makeSet(planets, s.real, -1.5); planets.forEach(o => extra.push(o)); }
+    });
+    if (hiddenCat.length) points.geometry.attributes.aMag.needsUpdate = true;
+    solarObjs = solar.concat(extra);
+    solarObjs.forEach(o => {
+      o.label = document.createElement("div");
+      o.label.className = "lbl sky near" + (o.probe ? " probe" : ""); o.label.style.display = "none";
+      labelsEl.appendChild(o.label);
+    });
+  }
+
+  // ---------- Tableau de bord ----------
+  const $ = (id) => document.getElementById(id);
+  const dash = { arc: $("gArc"), speed: $("dSpeed"), dest: $("dDest"), left: $("dLeft"), bar: $("dBar"), near: $("dNear"), earth: $("dEarth"), ship: $("dShip"), gamma: $("dGamma") };
+  let dashAt = 0, nearText = "";
+  function updateDash(T, now) {
+    if (now - dashAt < 120) return;
+    dashAt = now;
+    const st = T.st || { beta: 0, tau: 0, x: 0 };
+    const b = Math.max(0, st.beta);
+    dash.speed.textContent = fmtSpeed(b);
+    const frac = b <= 0 ? 0 : THREE.MathUtils.clamp((Math.log10(b) + 5) / 5, 0.02, 1);
+    dash.arc.style.strokeDashoffset = 157 * (1 - frac);
+    dash.dest.textContent = STARS[T.dest].n;
+    dash.left.textContent = `encore ${fmtDist(Math.max(0, T.dist - T.stopDist - st.x))}`;
+    dash.bar.style.width = ((T.u || 0) * 100) + "%";
+    dash.earth.textContent = fmtYearsShort(T.t || 0);
+    dash.ship.textContent = fmtYearsShort(st.tau || 0);
+    const g = 1 / Math.sqrt(Math.max(1e-12, 1 - b * b));
+    dash.gamma.textContent = "×" + fmtNum(g, g < 10 ? 2 : g < 100 ? 1 : 0);
+    dash.near.textContent = nearText;
   }
 
   function fmtMag(m) { return (m < 0 ? "−" : "") + fmtNum(Math.abs(m), 1); }
@@ -436,6 +589,9 @@
     systems.forEach(sys => { sys.group.visible = !on; sys.planets.forEach(p => { p.label.style.display = "none"; }); });
     STARS.forEach(s => { s.label.style.display = "none"; });
     PROBES.forEach(p => { p.label.style.display = "none"; });
+    if (window.Solar && Solar.hideLabels) Solar.hideLabels();
+    nearSets.forEach(n => { n.pts.visible = on; });
+    if (!on) solarObjs.forEach(o => { o.label.style.display = "none"; });
     if (!on) {
       labelObjs.forEach(o => { o.label.style.display = "none"; });
       starUniforms.uBeta.value = mwUniforms.uBeta.value = 0;
@@ -447,8 +603,10 @@
 
   Sky.onTripStart = (T) => {
     trip = T;
-    T.dur = 26000 + 7000 * Math.log10(1 + T.dist);
-    T.stopDist = STARS[T.dest].sz ? STARS[T.dest].sz * 1.6 : 0.0015;
+    T.dur = 34000 + 8000 * Math.log10(1 + T.dist);
+    buildNearBodies(T);
+    cockpitCam.fov = 65; cockpitCam.updateProjectionMatrix();
+    btnFront.textContent = "Regarder derrière";
     discoveries = planDiscoveries(T);
     discShown = -1; disc.hidden = true;
     look = { yaw: 0, pitch: 0 };
@@ -471,8 +629,8 @@
     showCard("Départ", `${STARS[T.origin].n} → ${STARS[T.dest].n}`,
       `${fmtLy(T.dist)} al à parcourir · ${discoveries.length} astre${discoveries.length > 1 ? "s" : ""} remarquable${discoveries.length > 1 ? "s" : ""} sur la route`,
       T.prof.mode === "const" && T.prof.beta < 0.3
-        ? "Glisse pour regarder autour du vaisseau."
-        : "Glisse pour regarder autour du vaisseau. À très grande vitesse, tout le ciel se resserre vers l'avant et bleuit : c'est l'aberration relativiste. Le bouton « Relativité » montre le ciel sans cet effet.");
+        ? "Vous êtes à bord. Glissez pour regarder autour du vaisseau, pincez ou utilisez la molette pour zoomer."
+        : "Vous êtes à bord. Glissez pour regarder autour, pincez pour zoomer. À très grande vitesse, tout le ciel se resserre vers l'avant et bleuit : c'est l'aberration relativiste. Le bouton « Relativité » montre le ciel sans cet effet.");
     discTimer = performance.now() + 5000;
     setCockpit(true);
   };
@@ -480,6 +638,7 @@
     trip = null; bar.hidden = true; disc.hidden = true;
     if (Sky.cockpit) setCockpit(false);
     labelObjs.forEach(o => o.label.remove()); labelObjs = [];
+    clearNearBodies();
   };
   Sky.onTripEnd = (T) => {
     const dst = STARS[T.dest];
@@ -490,6 +649,7 @@
       bar.hidden = true;
       labelObjs.forEach(o => o.label.remove()); labelObjs = [];
       setCockpit(false);
+      clearNearBodies();
       trip = null;
       ship.visible = trail.visible = false;
       if (PLANETS[dst.n]) viewSystem(T.dest);
@@ -506,16 +666,49 @@
   const btnRel = document.getElementById("btnRel");
   btnRel.onclick = () => { Sky.relativity = !Sky.relativity; btnRel.textContent = `Relativité : ${Sky.relativity ? "oui" : "non"}`; btnRel.classList.toggle("on", Sky.relativity); };
   btnSkip.onclick = () => { if (tripAnim) tripAnim.elapsed = tripAnim.dur; };
+  const btnFront = $("btnFront");
+  btnFront.onclick = () => {
+    const back = Math.abs(look.yaw) < 0.3 && Math.abs(look.pitch) < 0.3;
+    look = { yaw: back ? Math.PI : 0, pitch: 0 };
+    btnFront.textContent = back ? "Regarder devant" : "Regarder derrière";
+    cockpitCam.fov = 65; cockpitCam.updateProjectionMatrix();
+  };
+  const btnFrame = $("btnFrame");
+  btnFrame.onclick = () => {
+    const off = document.body.classList.toggle("noframe");
+    btnFrame.textContent = `Cockpit : ${off ? "non" : "oui"}`; btnFrame.classList.toggle("on", !off);
+  };
+  btnFrame.classList.add("on");
 
-  // regarder autour en glissant
+  // regarder autour en glissant, zoomer en pinçant ou à la molette
   let drag = null;
-  renderer.domElement.addEventListener("pointerdown", e => { if (Sky.cockpit) drag = { x: e.clientX, y: e.clientY }; });
+  const touches = new Map();
+  let pinch0 = null;
+  const setFov = (f) => { cockpitCam.fov = THREE.MathUtils.clamp(f, 12, 100); cockpitCam.updateProjectionMatrix(); };
+  renderer.domElement.addEventListener("pointerdown", e => {
+    if (!Sky.cockpit) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) {
+      const [a, b] = [...touches.values()];
+      pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), fov: cockpitCam.fov }; drag = null;
+    } else drag = { x: e.clientX, y: e.clientY };
+  });
   addEventListener("pointermove", e => {
-    if (!drag || !Sky.cockpit) return;
-    look.yaw -= (e.clientX - drag.x) * 0.004; look.pitch = THREE.MathUtils.clamp(look.pitch + (e.clientY - drag.y) * 0.004, -1.5, 1.5);
+    if (!Sky.cockpit) return;
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch0 && touches.size === 2) {
+      const [a, b] = [...touches.values()];
+      setFov(pinch0.fov * pinch0.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)));
+      return;
+    }
+    if (!drag) return;
+    const k = 0.004 * cockpitCam.fov / 65;
+    look.yaw -= (e.clientX - drag.x) * k; look.pitch = THREE.MathUtils.clamp(look.pitch + (e.clientY - drag.y) * k, -1.5, 1.5);
     drag = { x: e.clientX, y: e.clientY };
   });
-  addEventListener("pointerup", () => { drag = null; });
+  const endPtr = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch0 = null; drag = null; };
+  addEventListener("pointerup", endPtr); addEventListener("pointercancel", endPtr);
+  renderer.domElement.addEventListener("wheel", e => { if (!Sky.cockpit) return; e.preventDefault(); setFov(cockpitCam.fov * Math.exp(e.deltaY * 0.001)); }, { passive: false });
 
   const proj = new THREE.Vector3();
   function placeLabel(el, world, cam) {
@@ -536,6 +729,7 @@
     head.normalize();
     const beta = Sky.relativity ? Math.max(0, Math.min(0.99999, T.st ? T.st.beta : 0)) : 0;
     starUniforms.uViewer.value.copy(pos);
+    nearSets.forEach(n => n.uniforms.uViewer.value.copy(pos).sub(n.anchor));
     starUniforms.uBeta.value = mwUniforms.uBeta.value = beta;
     starUniforms.uVel.value.copy(head); mwUniforms.uVel.value.copy(head);
     // la Voie lactée s'éloigne quand on quitte la galaxie
@@ -578,10 +772,37 @@
         if (!shown) { l.label.style.display = "none"; return; }
       }
       if (placeLabel(l.label, ab, cockpitCam) && l.ref === "dest") {
-        l.label.textContent = `${STARS[T.dest].n} · ${fmtLy(Math.max(0, T.dist - (T.st ? T.st.x : 0)))} al`;
+        l.label.textContent = `${STARS[T.dest].n} · ${fmtDist(Math.max(0, T.dist - (T.st ? T.st.x : 0)))}`;
       }
       if (!l.ref && d > 60) l.label.style.display = "none";
     });
+    // planètes, sondes et comètes proches : étiquettes pour les plus brillantes
+    let nearest = null;
+    const cand = [];
+    solarObjs.forEach(o => {
+      const d = o.real.distanceTo(pos);
+      const app = o.mag + 5 * Math.log10(Math.max(d, 1e-9) / 32.6156);
+      if (!nearest || d < nearest.d) nearest = { o, d };
+      if (app < (o.probe ? 3 : 6) && d < 0.01) cand.push({ o, d, app }); else o.label.style.display = "none";
+    });
+    cand.sort((a, b) => a.app - b.app);
+    const placed = [];
+    const dl = labelObjs.find(l => l.ref === "dest");
+    if (dl && dl.label.style.display === "block") placed.push([parseFloat(dl.label.style.left), parseFloat(dl.label.style.top)]);
+    cand.forEach((c, i) => {
+      if (i >= 12) { c.o.label.style.display = "none"; return; }
+      aberrate(c.o.real, pos, beta, head, ab);
+      if (!placeLabel(c.o.label, ab, cockpitCam)) return;
+      // pas d'étiquettes empilées : la plus brillante l'emporte
+      const x = parseFloat(c.o.label.style.left), y = parseFloat(c.o.label.style.top);
+      if (placed.some(q => Math.abs(q[0] - x) < 90 && Math.abs(q[1] - y) < 16)) { c.o.label.style.display = "none"; return; }
+      placed.push([x, y]);
+      c.o.label.textContent = `${c.o.name} · ${fmtDist(c.d)}`;
+    });
+    if (nearest && nearest.d < 0.01) nearText = `Au plus près : ${nearest.o.name} (${nearest.o.kind}), ${fmtDist(nearest.d)}`;
+    else if (discShown >= 0 && discShown < discoveries.length) nearText = `Dernier astre croisé : ${describe(discoveries[discShown])[0]}`;
+    else nearText = `Distance au Soleil : ${fmtDist(pos.length())}`;
+    updateDash(T, now);
     // sortie de la galaxie
     if (!T.leftMW && fromSun > 50000) {
       T.leftMW = true;
@@ -598,7 +819,7 @@
       showCard("En approche", name, meta, desc);
       discTimer = now + 6500 / Math.sqrt(tripAnim ? tripAnim.mult : 1);
     } else if (!disc.hidden && now > discTimer) disc.hidden = true;
-    renderer.render(scene, cockpitCam);
+    Sky.render(cockpitCam);
   };
 
   Sky.mapFrame = () => {

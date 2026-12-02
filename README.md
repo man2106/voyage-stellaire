@@ -6,7 +6,9 @@ Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 - 47 étoiles et 17 objets du ciel profond comme destinations, de Proxima du Centaure à la galaxie du Tourbillon
 - Vue cockpit pendant le voyage : luminosité réelle des étoiles vue depuis le vaisseau, aberration et effet Doppler relativistes, annonces des astres croisés en chemin
 - Les planètes connues de chaque étoile (système solaire, Proxima b, TRAPPIST-1…) avec leur orbite, leur année et leur taille, et une vue 3D animée du système
-- La position actuelle des sondes Voyager 1 et 2, avec leur distance, le temps de trajet de leur signal radio et leur vitesse
+- Le système solaire aujourd'hui : planètes, planètes naines, comètes (Halley, 67P, Encke, Hale-Bopp…), objets interstellaires et 31 sondes en activité (Voyager, New Horizons, Parker, James Webb, Juno, Juice, Europa Clipper, Perseverance…), à leur position calculée pour la date du jour
+- Le voyage vécu depuis le cockpit du vaisseau : tableau de bord (vitesse, distance restante, temps sur Terre et à bord), planètes, sondes et comètes croisées au départ, planètes du système d'arrivée, regard libre et zoom
+- Rendu haute qualité : halo lumineux (bloom), aigrettes de diffraction, textures détaillées ; bouton « HD » pour le couper (coupé automatiquement si l'appareil peine)
 - Choix du départ et de la destination, sur la carte ou dans les listes
 - Propulsions : Voyager 1, sonde Parker, Breakthrough Starshot, fractions de la vitesse de la lumière, fusée à 1 g, vitesse personnalisée
 - Temps de voyage sur Terre et à bord du vaisseau (dilatation du temps relativiste)
@@ -23,3 +25,5 @@ Application statique : il suffit d'ouvrir `index.html` ou de publier le dépôt 
 - Voie lactée : comptages d'étoiles SAO, carte IRAS et COBE DIRBE (NASA)
 - Tables extraites du paquet [hoshi-stars](https://github.com/johnmorrisdotca/hoshi-stars) de John Morris (licence MIT), qui détaille chaque source dans son fichier NOTICE.md
 - Les étoiles brillantes sans parallaxe fiable sont placées entre 800 et 3 000 années-lumière : leur direction est exacte, leur distance est une approximation
+- Planètes : éléments orbitaux approchés du JPL (Standish, « Keplerian Elements for Approximate Positions of the Major Planets ») ; planètes naines et comètes : éléments orbitaux publiés (JPL Small-Body Database), arrondis
+- Sondes : positions approchées d'après leur trajectoire publiée (NASA, ESA, JAXA, CNSA, ISRO…) ; les sondes en croisière sont marquées « ≈ » dans l'app
