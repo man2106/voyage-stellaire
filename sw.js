@@ -1,5 +1,5 @@
 // Cache hors ligne : l'app et ses bibliothèques
-const CACHE = "voyage-stellaire-v2";
+const CACHE = "voyage-stellaire-v3";
 const ASSETS = [
   "./", "index.html", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",

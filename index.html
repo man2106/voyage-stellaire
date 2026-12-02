@@ -99,6 +99,18 @@
   #hud .v { font-size: 15px; font-weight: 650; }
   #hudBar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent-2); border-radius: 2px; }
 
+  #probeBox { position: fixed; right: 16px; top: calc(56px + env(safe-area-inset-top)); width: 290px; max-width: calc(100vw - 32px);
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 10px 14px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 12px; }
+  #probeBox[hidden] { display: none; }
+  #probeBox h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); font-weight: 600; }
+  .probe { padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.06); }
+  .probe:first-child { border-top: none; }
+  .probe b { color: #9ff0c8; font-size: 14px; }
+  .probe .pv { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 650; margin-top: 2px; }
+  .probe .ps { color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .pnote { color: var(--muted); font-size: 11px; margin: 6px 0 0; }
+  .lbl.probelbl { color: #9ff0c8; font-size: 11px; pointer-events: none; }
   #hint { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted);
     max-width: 260px; text-align: right; pointer-events: none; }
   .collapse { display: none; }
@@ -110,6 +122,10 @@
     .collapse { display: block; position: absolute; right: 10px; top: 8px; background: none; border: none; color: var(--muted);
       font-size: 18px; cursor: pointer; }
     #hint { display: none; }
+    .chip { padding: 5px 9px; font-size: 12px; white-space: nowrap; }
+    header h1 { white-space: nowrap; }
+    #probeBox { left: 8px; right: 8px; width: auto; max-width: none; top: calc(54px + env(safe-area-inset-top)); }
+    #probeBox .ps, #probeBox .pnote { display: none; }
     header h1 { font-size: 15px; }
     #hud { gap: 12px; padding: 6px 10px; width: calc(100vw - 16px); justify-content: space-between; }
     #hud .v { font-size: 13px; }
@@ -124,6 +140,7 @@
   <h1>Voyage <span>stellaire</span></h1>
   <div class="tools">
     <button class="chip on" id="btnScale" title="Échelle compressée pour voir les étoiles lointaines">Échelle log</button>
+    <button class="chip" id="btnProbes" title="Voir les sondes Voyager">Voyager</button>
     <button class="chip" id="btnGrid">Grille</button>
   </div>
 </header>
@@ -162,6 +179,11 @@
   </div>
 </div>
 
+<div id="probeBox" hidden>
+  <h3>Sondes Voyager</h3>
+  <div id="probeList"></div>
+  <p class="pnote">Positions estimées pour aujourd'hui à partir de leur vitesse. Distances depuis le Soleil.</p>
+</div>
 <div id="hint">Glisse pour tourner, pince ou molette pour zoomer. Touche une étoile pour en faire ta destination.</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -697,6 +719,7 @@ function buildSystem(i) {
   // plan orbital propre à chaque système, fixe d'une session à l'autre
   const seed = s.n.split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7);
   group.rotation.set((seed % 60 - 30) * Math.PI / 180, 0, ((seed * 7) % 50 - 25) * Math.PI / 180);
+  if (i === 0) group.rotation.set(23.44 * Math.PI / 180, 0, 0); // plan de l'écliptique
   const planets = list.map((p, k) => {
     const r = orbitRadius(p.a, list);
     const pts = [];
@@ -721,7 +744,7 @@ function buildSystem(i) {
   return { group, planets, star: i };
 }
 function syncSystems() {
-  const want = new Set([origin, dest].filter(i => PLANETS[STARS[i].n]));
+  const want = new Set([0, origin, dest].filter(i => PLANETS[STARS[i].n]));
   for (const [i, sys] of systems) {
     if (!want.has(i)) { scene.remove(sys.group); sys.planets.forEach(pl => pl.label.remove()); systems.delete(i); }
   }
@@ -731,14 +754,81 @@ function syncSystems() {
     else { const b = buildSystem(i); if (b) systems.set(i, b); }
   });
 }
+// ---------- Sondes Voyager ----------
+// Distances au 15 novembre 2026 (Voyager 1 franchit alors un jour-lumière), puis vitesse de fuite moyenne
+const PROBES = [
+  { n: "Voyager 1", launch: "5 septembre 1977", au0: 173.1, auPerYr: 3.58, kms: 17.0, ra: 17.22, dec: 12.2,
+    note: "dans l'espace interstellaire depuis 2012, en route vers la constellation d'Ophiuchus" },
+  { n: "Voyager 2", launch: "20 août 1977", au0: 143.9, auPerYr: 3.25, kms: 15.4, ra: 20.13, dec: -60.0,
+    note: "dans l'espace interstellaire depuis 2018, en route vers la constellation du Paon" },
+];
+const PROBE_EPOCH = Date.UTC(2026, 10, 15);
+const AU_KM = 1.495978707e8;
+function probeAU(pr, ms = Date.now()) { return pr.au0 + pr.auPerYr * (ms - PROBE_EPOCH) / (365.25 * 864e5); }
+const probeGroup = new THREE.Group();
+scene.add(probeGroup);
+PROBES.forEach(pr => {
+  const a = pr.ra * 15 * Math.PI / 180, d = pr.dec * Math.PI / 180;
+  pr.dir = new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.sin(d), -Math.cos(d) * Math.sin(a));
+  pr.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x9ff0c8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pr.sprite.scale.setScalar(0.22);
+  pr.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+    new THREE.LineDashedMaterial({ color: 0x9ff0c8, dashSize: 0.06, gapSize: 0.05, transparent: true, opacity: 0.6 }));
+  probeGroup.add(pr.sprite, pr.line);
+  pr.label = document.createElement("div");
+  pr.label.className = "lbl probelbl"; pr.label.style.display = "none";
+  labelsEl.appendChild(pr.label);
+});
+function fmtSignal(au) {
+  const h = au * 499.005 / 3600;
+  return h < 48 ? fmtNum(h, 1) + " h" : fmtNum(h / 24, 1) + " jours";
+}
+function updateProbes() {
+  const sun = STARS[0];
+  probeGroup.position.copy(sun.pos);
+  const near = camera.position.distanceTo(sun.pos) < 14;
+  probeGroup.visible = near;
+  const tmp = new THREE.Vector3();
+  PROBES.forEach(pr => {
+    const au = probeAU(pr);
+    const r = orbitRadius(au, PLANETS["Soleil"]);
+    pr.sprite.position.copy(pr.dir).multiplyScalar(r);
+    pr.line.geometry.setFromPoints([new THREE.Vector3(), pr.sprite.position.clone()]);
+    pr.line.computeLineDistances();
+    pr.au = au;
+    if (!near) { pr.label.style.display = "none"; return; }
+    pr.sprite.getWorldPosition(tmp);
+    const p = tmp.project(camera);
+    if (p.z > 1) { pr.label.style.display = "none"; return; }
+    pr.label.style.display = "block";
+    pr.label.textContent = `${pr.n} · ${fmtNum(au, 1)} ua`;
+    pr.label.style.left = ((p.x + 1) / 2 * innerWidth) + "px";
+    pr.label.style.top = ((1 - p.y) / 2 * innerHeight) + "px";
+  });
+  const box = document.getElementById("probeBox");
+  if (box.hidden !== !near) box.hidden = !near;
+  if (near) {
+    const html = PROBES.map(pr => {
+      const prox = 4.24 / (pr.kms / C_KMS);
+      return `<div class="probe"><b>${pr.n}</b>
+        <div class="pv">${fmtNum(pr.au, 1)} ua · ${fmtNum(pr.au * AU_KM / 1e9, 1)} milliards de km</div>
+        <div class="ps">Son signal radio met ${fmtSignal(pr.au)} à nous parvenir. Vitesse ${fmtNum(pr.kms, 1)} km/s.<br>
+        Lancée le ${pr.launch}, ${pr.note}.<br>À cette vitesse, il lui faudrait ${fmtNum(Math.round(prox / 1000) * 1000, 0)} ans pour parcourir la distance de Proxima.</div></div>`;
+    }).join("");
+    const el = document.getElementById("probeList");
+    if (el.innerHTML !== html) el.innerHTML = html;
+  }
+}
+document.getElementById("btnProbes").onclick = () => { stopTrip(); viewSystem(0, 6.5); };
+
 let systemView = null;
-function viewSystem(i) {
+function viewSystem(i, distBase = 4.2) {
   systemView = i;
   const s = STARS[i];
   const dir = camera.position.clone().sub(controls.target).normalize();
   dir.y = Math.max(dir.y, 0.8); dir.normalize();
   camAnim = { t0: performance.now(), dur: 1200, fromT: controls.target.clone(), toT: s.pos.clone(),
-    fromP: camera.position.clone(), toP: s.pos.clone().add(dir.multiplyScalar(4.2 * Math.max(1, 0.9 / camera.aspect))) };
+    fromP: camera.position.clone(), toP: s.pos.clone().add(dir.multiplyScalar(distBase * Math.max(1, 0.9 / camera.aspect))) };
   if (innerWidth <= 640) { document.getElementById("panel").classList.add("min"); document.getElementById("btnCollapse").textContent = "▴"; }
 }
 function animateSystems(now) {
@@ -870,6 +960,7 @@ function loop(now) {
     s.sprite.material.opacity = systemView !== null && i !== systemView && camera.position.distanceTo(s.pos) < 8 ? 0.2 : 1;
   });
   animateSystems(now);
+  updateProbes();
   controls.update();
   renderer.render(scene, camera);
   placeLabels();
