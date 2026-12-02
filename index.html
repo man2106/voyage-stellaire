@@ -65,6 +65,18 @@
   .card .desc { font-size: 13px; margin-top: 6px; line-height: 1.4; }
   .card .planets { font-size: 12px; margin-top: 6px; color: var(--good); }
 
+  .ptable { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+  .ptable th { text-align: left; font-weight: 500; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 4px 4px 0; }
+  .ptable td { padding: 5px 4px 5px 0; border-top: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+  .ptable .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ptable .pk { color: var(--muted); font-size: 11px; margin-left: 14px; }
+  .pdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .hz, .cand { display: inline-block; font-size: 10px; border-radius: 6px; padding: 0 5px; margin-left: 5px; }
+  .hz { color: var(--good); border: 1px solid rgba(126,224,176,0.5); }
+  .cand { color: var(--muted); border: 1px solid rgba(154,163,199,0.4); }
+  .sysbtn { margin-top: 8px; width: 100%; padding: 8px; border-radius: 10px; cursor: pointer; font-size: 13px;
+    background: rgba(127,178,255,0.12); border: 1px solid rgba(127,178,255,0.4); color: var(--accent); }
+  .lbl.plbl { font-size: 10px; color: rgba(200,230,255,0.85); pointer-events: none; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .stat { background: rgba(255,255,255,0.04); border-radius: 12px; padding: 8px 10px; }
   .stat .k { font-size: 11px; color: var(--muted); }
@@ -205,6 +217,122 @@ const STARS = [
   { n: "Rigel", d: 860, ra: 5.242, dec: -8.20, t: "B8Ia", desc: "Supergéante bleue, pied d'Orion." },
   { n: "Deneb", d: 2600, ra: 20.690, dec: 45.28, t: "A2Ia", desc: "Une des étoiles les plus lumineuses de la galaxie." },
 ];
+
+// Planètes connues (a : demi-grand axe en ua ; per : période en jours ; m : masse min. en masses terrestres ; r : rayon en rayons terrestres)
+// hz : zone habitable ; cand : planète candidate, pas encore confirmée
+const PLANETS = {
+  "Soleil": [
+    { n: "Mercure", a: 0.387, per: 88, m: 0.055, k: "rocheuse" },
+    { n: "Vénus", a: 0.723, per: 225, m: 0.815, k: "rocheuse" },
+    { n: "Terre", a: 1, per: 365.25, m: 1, k: "terre", hz: true },
+    { n: "Mars", a: 1.524, per: 687, m: 0.107, k: "rocheuse" },
+    { n: "Jupiter", a: 5.20, per: 4333, m: 317.8, k: "gazeuse" },
+    { n: "Saturne", a: 9.54, per: 10759, m: 95.2, k: "gazeuse", ring: true },
+    { n: "Uranus", a: 19.19, per: 30687, m: 14.5, k: "glacée" },
+    { n: "Neptune", a: 30.07, per: 60190, m: 17.1, k: "glacée" },
+  ],
+  "Proxima du Centaure": [
+    { n: "Proxima d", a: 0.029, per: 5.12, m: 0.26, k: "rocheuse" },
+    { n: "Proxima b", a: 0.0485, per: 11.19, m: 1.07, k: "rocheuse", hz: true },
+  ],
+  "Étoile de Barnard": [
+    { n: "Barnard d", a: 0.0188, per: 2.34, m: 0.26, k: "rocheuse" },
+    { n: "Barnard b", a: 0.0229, per: 3.15, m: 0.30, k: "rocheuse" },
+    { n: "Barnard c", a: 0.0274, per: 4.12, m: 0.34, k: "rocheuse" },
+    { n: "Barnard e", a: 0.0381, per: 6.74, m: 0.19, k: "rocheuse" },
+  ],
+  "Lalande 21185": [
+    { n: "Lalande 21185 b", a: 0.079, per: 12.9, m: 2.7, k: "superterre" },
+    { n: "Lalande 21185 c", a: 2.9, per: 2946, m: 14, k: "glacée" },
+  ],
+  "Epsilon Eridani": [
+    { n: "Epsilon Eridani b", a: 3.48, per: 2692, m: 210, k: "gazeuse" },
+  ],
+  "Lacaille 9352": [
+    { n: "Lacaille 9352 b", a: 0.068, per: 9.26, m: 4.2, k: "superterre" },
+    { n: "Lacaille 9352 c", a: 0.12, per: 21.8, m: 7.1, k: "superterre" },
+  ],
+  "Ross 128": [
+    { n: "Ross 128 b", a: 0.0496, per: 9.87, m: 1.4, k: "rocheuse", hz: true },
+  ],
+  "Struve 2398": [
+    { n: "Gliese 725 A b", a: 0.066, per: 11.2, m: 2.8, k: "superterre" },
+    { n: "Gliese 725 B b", a: 0.15, per: 36.9, m: 3.0, k: "superterre" },
+  ],
+  "Groombridge 34": [
+    { n: "Gliese 15 A b", a: 0.072, per: 11.4, m: 3.0, k: "superterre" },
+    { n: "Gliese 15 A c", a: 5.4, per: 7600, m: 36, k: "glacée" },
+  ],
+  "Epsilon Indi": [
+    { n: "Epsilon Indi Ab", a: 11.6, per: 16400, m: 1900, k: "gazeuse" },
+  ],
+  "Tau Ceti": [
+    { n: "Tau Ceti g", a: 0.133, per: 20.0, m: 1.75, k: "superterre", cand: true },
+    { n: "Tau Ceti h", a: 0.243, per: 49.4, m: 1.83, k: "superterre", cand: true },
+    { n: "Tau Ceti e", a: 0.538, per: 162.9, m: 3.9, k: "superterre", cand: true },
+    { n: "Tau Ceti f", a: 1.334, per: 636, m: 3.9, k: "superterre", hz: true, cand: true },
+  ],
+  "Gliese 1061": [
+    { n: "Gliese 1061 b", a: 0.021, per: 3.2, m: 1.4, k: "rocheuse" },
+    { n: "Gliese 1061 c", a: 0.035, per: 6.7, m: 1.75, k: "superterre", hz: true },
+    { n: "Gliese 1061 d", a: 0.054, per: 13.0, m: 1.68, k: "superterre", hz: true },
+  ],
+  "Étoile de Luyten": [
+    { n: "Gliese 273 c", a: 0.036, per: 4.72, m: 1.18, k: "rocheuse" },
+    { n: "Gliese 273 b", a: 0.091, per: 18.65, m: 2.89, k: "superterre", hz: true },
+  ],
+  "Étoile de Teegarden": [
+    { n: "Teegarden b", a: 0.0259, per: 4.91, m: 1.05, k: "rocheuse", hz: true },
+    { n: "Teegarden c", a: 0.0455, per: 11.4, m: 1.11, k: "rocheuse", hz: true },
+    { n: "Teegarden d", a: 0.0791, per: 26.1, m: 0.82, k: "rocheuse" },
+  ],
+  "Gliese 581": [
+    { n: "Gliese 581 e", a: 0.028, per: 3.15, m: 1.7, k: "rocheuse" },
+    { n: "Gliese 581 b", a: 0.041, per: 5.37, m: 15.8, k: "glacée" },
+    { n: "Gliese 581 c", a: 0.073, per: 12.9, m: 5.5, k: "superterre" },
+  ],
+  "Gliese 667 C": [
+    { n: "Gliese 667 Cb", a: 0.050, per: 7.2, m: 5.6, k: "superterre" },
+    { n: "Gliese 667 Cc", a: 0.125, per: 28.1, m: 3.8, k: "superterre", hz: true },
+  ],
+  "Pollux": [
+    { n: "Pollux b", a: 1.64, per: 590, m: 730, k: "gazeuse" },
+  ],
+  "TRAPPIST-1": [
+    { n: "TRAPPIST-1 b", a: 0.0115, per: 1.51, r: 1.12, k: "rocheuse" },
+    { n: "TRAPPIST-1 c", a: 0.0158, per: 2.42, r: 1.10, k: "rocheuse" },
+    { n: "TRAPPIST-1 d", a: 0.0223, per: 4.05, r: 0.79, k: "rocheuse" },
+    { n: "TRAPPIST-1 e", a: 0.0293, per: 6.10, r: 0.92, k: "terre", hz: true },
+    { n: "TRAPPIST-1 f", a: 0.0385, per: 9.21, r: 1.05, k: "rocheuse", hz: true },
+    { n: "TRAPPIST-1 g", a: 0.0469, per: 12.35, r: 1.13, k: "rocheuse", hz: true },
+    { n: "TRAPPIST-1 h", a: 0.0619, per: 18.77, r: 0.76, k: "rocheuse" },
+  ],
+  "55 du Cancer": [
+    { n: "55 Cancri e", a: 0.0154, per: 0.74, m: 8, k: "lave" },
+    { n: "55 Cancri b", a: 0.115, per: 14.65, m: 264, k: "gazeuse" },
+    { n: "55 Cancri c", a: 0.24, per: 44.4, m: 54, k: "glacée" },
+    { n: "55 Cancri f", a: 0.77, per: 260, m: 47, k: "glacée" },
+    { n: "55 Cancri d", a: 5.76, per: 4800, m: 1230, k: "gazeuse" },
+  ],
+  "51 Pegasi": [
+    { n: "51 Pegasi b", a: 0.052, per: 4.23, m: 146, k: "gazeuse" },
+  ],
+  "Kepler-186": [
+    { n: "Kepler-186 b", a: 0.039, per: 3.89, r: 1.07, k: "rocheuse" },
+    { n: "Kepler-186 c", a: 0.057, per: 7.27, r: 1.25, k: "rocheuse" },
+    { n: "Kepler-186 d", a: 0.086, per: 13.3, r: 1.40, k: "superterre" },
+    { n: "Kepler-186 e", a: 0.12, per: 22.4, r: 1.27, k: "rocheuse" },
+    { n: "Kepler-186 f", a: 0.43, per: 130, r: 1.17, k: "rocheuse", hz: true },
+  ],
+};
+const PLANET_KIND = {
+  rocheuse: { n: "rocheuse", c: 0xc9a27a },
+  terre: { n: "rocheuse", c: 0x5b9bff },
+  superterre: { n: "super-Terre", c: 0x9fc0d8 },
+  glacée: { n: "géante de glace", c: 0x7fd6e6 },
+  gazeuse: { n: "géante gazeuse", c: 0xe4b47e },
+  lave: { n: "planète de lave", c: 0xff7a3a },
+};
 
 const SPEEDS = [
   { id: "voyager", n: "Voyager 1 (17 km/s)", kms: 17, note: "La sonde la plus lointaine jamais lancée, partie en 1977." },
@@ -421,6 +549,7 @@ function layoutStars() {
     const g = s.stem.geometry;
     g.setFromPoints([s.pos.clone(), new THREE.Vector3(s.pos.x, 0, s.pos.z)]);
   });
+  if (window.systemsReady) syncSystems();
   buildGrid();
   gridGroup.children.forEach(c => { c.visible = gridVisible; });
 }
@@ -446,7 +575,7 @@ const rngSpeed = document.getElementById("rngSpeed");
 const sorted = STARS.map((s, i) => i).sort((a, b) => STARS[a].d - STARS[b].d);
 sorted.forEach(i => {
   const s = STARS[i];
-  const txt = s.d ? `${s.n} · ${fmtLy(s.d)} al` : s.n;
+  const txt = (s.d ? `${s.n} · ${fmtLy(s.d)} al` : s.n) + (PLANETS[s.n] ? " 🪐" : "");
   selOrigin.add(new Option(txt, i));
   selDest.add(new Option(txt, i));
 });
@@ -494,7 +623,10 @@ function update(refocus) {
       <div class="meta">${typeName(B.t)} · à ${fmtLy(B.d)} al du Soleil</div>
       <div class="desc">${B.desc}</div>
       ${B.p ? `<div class="planets">🪐 ${B.p}</div>` : ""}
+      ${planetTable(B)}
     </div>`;
+  const bs = document.getElementById("btnSystem");
+  if (bs) bs.onclick = () => viewSystem(dest);
 
   const sp = SPEEDS.find(s => s.id === selSpeed.value);
   let note = sp.note || "";
@@ -521,7 +653,112 @@ function update(refocus) {
     s.label.classList.toggle("sel", i === dest);
     s.label.classList.toggle("origin", i === origin);
   });
-  if (refocus) focusOn(A.pos.clone().add(B.pos).multiplyScalar(0.5), A.pos.distanceTo(B.pos));
+  syncSystems();
+  if (refocus) { systemView = null; focusOn(A.pos.clone().add(B.pos).multiplyScalar(0.5), A.pos.distanceTo(B.pos)); }
+}
+
+// ---------- Systèmes planétaires ----------
+function fmtPeriod(d) {
+  if (d < 2) return fmtNum(d * 24, 0) + " h";
+  if (d < 400) return fmtNum(d, d < 10 ? 1 : 0) + " j";
+  return fmtNum(d / 365.25, 1) + " ans";
+}
+function fmtMass(p) {
+  if (p.r) return fmtNum(p.r, 2);
+  return fmtNum(p.m, p.m < 10 ? 2 : 0);
+}
+function planetTable(s) {
+  const list = PLANETS[s.n];
+  if (!list) return "";
+  const rows = list.map(p => {
+    const kind = PLANET_KIND[p.k];
+    const hex = "#" + kind.c.toString(16).padStart(6, "0");
+    return `<tr><td><span class="pdot" style="background:${hex}"></span>${p.n}${p.cand ? '<span class="cand">candidate</span>' : ""}${p.hz ? '<span class="hz">zone habitable</span>' : ""}<div class="pk">${kind.n}</div></td>
+      <td class="num">${fmtNum(p.a, p.a < 0.1 ? 3 : 2)} ua</td><td class="num">${fmtPeriod(p.per)}</td><td class="num">${fmtMass(p)}</td></tr>`;
+  }).join("");
+  return `<table class="ptable"><thead><tr><th>Planète</th><th class="num">Orbite</th><th class="num">Année</th><th class="num">${list.some(p => p.r) ? "Taille" : "Masse"}<br>(Terre = 1)</th></tr></thead><tbody>${rows}</tbody></table>
+    <button class="sysbtn" id="btnSystem">Voir le système en 3D</button>`;
+}
+// rayon d'orbite à l'écran : échelle log pour que 0,01 ua et 30 ua restent lisibles
+// systèmes compacts : proportions réelles ; systèmes étendus : échelle log
+function orbitRadius(a, list) {
+  const as = list.map(p => p.a), lo = Math.min(...as), hi = Math.max(...as);
+  if (list.length === 1) return 0.9;
+  if (hi / lo < 20) return 0.25 + 1.35 * a / hi;
+  return 0.35 + 1.25 * Math.log(a / lo) / Math.log(hi / lo);
+}
+const systems = new Map(); // index étoile -> { group, planets: [{mesh, label, p, r, w, phase}] }
+const planetGeo = new THREE.SphereGeometry(1, 20, 14);
+function buildSystem(i) {
+  const s = STARS[i], list = PLANETS[s.n];
+  if (!list) return null;
+  const group = new THREE.Group();
+  group.position.copy(s.pos);
+  // plan orbital propre à chaque système, fixe d'une session à l'autre
+  const seed = s.n.split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7);
+  group.rotation.set((seed % 60 - 30) * Math.PI / 180, 0, ((seed * 7) % 50 - 25) * Math.PI / 180);
+  const planets = list.map((p, k) => {
+    const r = orbitRadius(p.a, list);
+    const pts = [];
+    for (let j = 0; j <= 96; j++) { const t = j / 96 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(t) * r, 0, Math.sin(t) * r)); }
+    const orbit = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: p.hz ? 0x7ee0b0 : 0x6f7fb8, transparent: true, opacity: p.hz ? 0.7 : 0.4 }));
+    group.add(orbit);
+    const size = p.r ? p.r : Math.cbrt(p.m);
+    const mesh = new THREE.Mesh(planetGeo, new THREE.MeshBasicMaterial({ color: PLANET_KIND[p.k].c }));
+    mesh.scale.setScalar(Math.min(0.11, 0.025 + 0.012 * size));
+    group.add(mesh);
+    if (p.ring) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.3, 32), new THREE.MeshBasicMaterial({ color: 0xd9c49a, side: THREE.DoubleSide, transparent: true, opacity: 0.6 }));
+      ring.rotation.x = Math.PI / 2.4; mesh.add(ring);
+    }
+    const label = document.createElement("div");
+    label.className = "lbl plbl"; label.textContent = p.n; label.style.display = "none";
+    labelsEl.appendChild(label);
+    return { mesh, label, p, r, w: 2 * Math.PI / (3 * Math.pow(p.per, 0.35)), phase: (seed + k * 2.3) % (Math.PI * 2) };
+  });
+  scene.add(group);
+  return { group, planets, star: i };
+}
+function syncSystems() {
+  const want = new Set([origin, dest].filter(i => PLANETS[STARS[i].n]));
+  for (const [i, sys] of systems) {
+    if (!want.has(i)) { scene.remove(sys.group); sys.planets.forEach(pl => pl.label.remove()); systems.delete(i); }
+  }
+  want.forEach(i => {
+    const sys = systems.get(i);
+    if (sys) sys.group.position.copy(STARS[i].pos);
+    else { const b = buildSystem(i); if (b) systems.set(i, b); }
+  });
+}
+let systemView = null;
+function viewSystem(i) {
+  systemView = i;
+  const s = STARS[i];
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  dir.y = Math.max(dir.y, 0.8); dir.normalize();
+  camAnim = { t0: performance.now(), dur: 1200, fromT: controls.target.clone(), toT: s.pos.clone(),
+    fromP: camera.position.clone(), toP: s.pos.clone().add(dir.multiplyScalar(4.2 * Math.max(1, 0.9 / camera.aspect))) };
+  if (innerWidth <= 640) { document.getElementById("panel").classList.add("min"); document.getElementById("btnCollapse").textContent = "▴"; }
+}
+function animateSystems(now) {
+  const tmp = new THREE.Vector3();
+  for (const [i, sys] of systems) {
+    const near = camera.position.distanceTo(STARS[i].pos) < 14;
+    sys.planets.forEach(pl => {
+      const a = pl.phase + now / 1000 * pl.w;
+      pl.mesh.position.set(Math.cos(a) * pl.r, 0, Math.sin(a) * pl.r);
+      if (!near) { pl.label.style.display = "none"; return; }
+      pl.mesh.getWorldPosition(tmp);
+      const pr = tmp.project(camera);
+      if (pr.z > 1) { pl.label.style.display = "none"; return; }
+      pl.label.style.display = "block";
+      pl.label.style.left = ((pr.x + 1) / 2 * innerWidth) + "px";
+      pl.label.style.top = ((1 - pr.y) / 2 * innerHeight) + "px";
+    });
+  }
+  // quitter la vue système quand on s'éloigne
+  if (systemView !== null && !camAnim && camera.position.distanceTo(STARS[systemView].pos) > 20) systemView = null;
 }
 
 // Transition douce de la caméra
@@ -628,8 +865,11 @@ function loop(now) {
   // pulsation douce des étoiles sélectionnées
   STARS.forEach((s, i) => {
     const b = s.sprite.userData.baseScale;
-    s.sprite.scale.setScalar(i === dest || i === origin ? b * (1.35 + 0.12 * Math.sin(now / 300)) : b);
+    const close = systems.has(i) && camera.position.distanceTo(s.pos) < 14;
+    s.sprite.scale.setScalar(close ? 0.3 : i === dest || i === origin ? b * (1.35 + 0.12 * Math.sin(now / 300)) : b);
+    s.sprite.material.opacity = systemView !== null && i !== systemView && camera.position.distanceTo(s.pos) < 8 ? 0.2 : 1;
   });
+  animateSystems(now);
   controls.update();
   renderer.render(scene, camera);
   placeLabels();
@@ -638,6 +878,7 @@ addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+window.systemsReady = true;
 update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
