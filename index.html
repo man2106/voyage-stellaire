@@ -345,6 +345,41 @@
     .gobar { bottom: -14px; margin: 10px -14px -14px; padding: 8px 14px 14px; }
     .chips.cls .cname { display: none; }
   }
+
+  /* ce soir dans le ciel */
+  #tonight { position: fixed; right: 16px; top: calc(56px + env(safe-area-inset-top)); bottom: 16px; width: 380px; max-width: calc(100vw - 32px); z-index: 29;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 16px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 16px 50px rgba(0,0,0,0.45); display: flex; flex-direction: column; }
+  #tonight[hidden] { display: none; }
+  #tonight .ix { position: absolute; right: 8px; top: 8px; z-index: 2; }
+  .tnhead { padding: 16px 18px 4px; }
+  .tnhead .ikind { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-2); }
+  .tnhead h2 { margin: 2px 0 0; font-size: 21px; }
+  #tnBody { overflow-y: auto; padding: 4px 18px 18px; font-size: 13px; line-height: 1.45; overscroll-behavior: contain; }
+  .tplace { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 2px; font-size: 13px; }
+  .tplace .chip { font-size: 12px; padding: 5px 10px; flex: 0 0 auto; }
+  .tchartbox { margin-top: 10px; }
+  .tchart { display: block; width: 100%; max-width: 330px; margin: 0 auto; }
+  .tchart .tcard { fill: #c6d2f5; font-size: 11px; font-weight: 650; text-anchor: middle; }
+  .tchart .tcard.sm { fill: #7f8bb0; font-size: 9px; font-weight: 500; }
+  .tchart .tlbl { fill: rgba(230,236,255,0.8); font-size: 9.5px; cursor: pointer; }
+  .tchart .tlbl.pl { fill: #ffe3a8; font-size: 10.5px; font-weight: 600; }
+  .tchart .tobj { cursor: pointer; }
+  .tchart .tecl { fill: none; stroke: rgba(255,207,107,0.35); stroke-dasharray: 3 3; }
+  .ttime { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 6px; }
+  .ttime b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .ttime span { color: var(--muted); font-size: 12px; }
+  .ttime input { flex: 1 0 100%; }
+  #tonight .th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 16px 0 4px; font-weight: 600; }
+  #tonight .orow.off { opacity: 0.5; }
+  #tonight .orow.static { cursor: default; }
+  #tonight .src { font-size: 10.5px; color: var(--muted); margin-top: 12px; }
+  #tonight a { color: var(--accent); }
+  @media (max-width: 640px) {
+    #tonight { left: 8px; right: 8px; width: auto; max-width: none; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); height: 70vh; }
+    body.tonight-open #panel { display: none; }
+    .tchart { max-width: 290px; }
+  }
 </style>
 </head>
 <body>
@@ -355,6 +390,7 @@
   <h1>Voyage <span>stellaire</span></h1>
   <div class="tools">
     <button class="chip" id="btnSearch" title="Chercher un astre, une comète, une sonde… (touche /)" aria-label="Chercher">🔍<span class="lbltxt"> Chercher</span></button>
+    <button class="chip" id="btnTonight" title="Ce qui est visible dans le ciel ce soir, depuis chez vous">🌙<span class="lbltxt"> Ce soir</span></button>
     <button class="chip" id="btnProbes" title="Système solaire, sondes et comètes">☀︎<span class="lbltxt"> Système solaire</span></button>
     <button class="chip on" id="btnQuality" title="Qualité d'image">HD</button>
   </div>
@@ -369,6 +405,11 @@
   </div>
 </div>
 
+<aside id="tonight" hidden aria-label="Ce soir dans le ciel">
+  <button class="ix" id="tnClose" aria-label="Fermer">✕</button>
+  <div class="tnhead"><div class="ikind">Ce soir dans le ciel</div><h2>Que voir ce soir ?</h2></div>
+  <div id="tnBody"></div>
+</aside>
 <aside id="info" hidden>
   <button class="ix" id="infoClose" aria-label="Fermer la fiche">✕</button>
   <div id="infoBody"></div>
@@ -1313,9 +1354,10 @@ update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script src="solar.js?v=8"></script>
-<script src="sky.js?v=8"></script>
-<script src="info.js?v=8"></script>
-<script src="view.js?v=8"></script>
+<script src="solar.js?v=9"></script>
+<script src="sky.js?v=9"></script>
+<script src="info.js?v=9"></script>
+<script src="view.js?v=9"></script>
+<script src="tonight.js?v=9"></script>
 </body>
 </html>

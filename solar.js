@@ -435,6 +435,9 @@ const PROBES = [];
   };
   Solar.HZ_EPOCH = HZ_EPOCH;
   Solar.earth = () => bodies["Terre"];
+  // position héliocentrique écliptique J2000 (ua) d'une planète à une date donnée (pour « Ce soir dans le ciel »)
+  Solar.helioEcl = (name, ms) => { const o = PLANETS_EL.find(p => p.n === name); return o ? helio(o, ms) : null; };
+  Solar.planetNames = () => PLANETS_EL.map(p => p.n);
   Solar.fmtDist = fmtDist;
   Solar.earthLy = () => bodies["Terre"].clone().multiplyScalar(AU_LY_);
   Solar.cockpitBodies = () => {
