@@ -25,6 +25,7 @@ Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 - Animation du trajet avec compteurs en direct
 - Échelle logarithmique ou réelle, grille de distances
 - Système solaire : distances quasi linéaires près du Soleil (les orbites gardent leur vraie forme, comme celle de Parker Solar Probe), compressées au-delà
+- Voyage entre n'importe quels objets : étoiles, planètes, Lune, sondes, comètes, exoplanètes, nébuleuses, galaxies et les 4 000 étoiles du catalogue (« Autre objet… » ou « 🚀 Y aller » dans une fiche)
 - PWA installable, fonctionne hors ligne
 
 Application statique : il suffit d'ouvrir `index.html` ou de publier le dépôt avec GitHub Pages.

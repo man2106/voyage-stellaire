@@ -804,8 +804,25 @@ function typeName(t) {
   return `${kind} ${cls} (${t})`;
 }
 const fmtNum = (x, d = 0) => x.toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+// distance en années-lumière, affichée en km, ua ou al selon sa grandeur
+function fmtD(ly) {
+  const au = ly * 63241.077;
+  if (au < 0.05) return fmtNum(au * 1.495978707e8, 0) + " km";
+  if (ly < 0.03) return fmtNum(au, au < 10 ? 2 : au < 100 ? 1 : 0) + " ua";
+  return fmtLy(ly) + " al";
+}
+function fmtTiny(y) { const sec = y * 365.25 * 86400; return sec < 60 ? fmtNum(sec, sec < 10 ? 1 : 0) + " s" : sec < 3600 ? fmtNum(sec / 60, 0) + " min" : fmtNum(sec / 3600, 1) + " h"; }
+function arrivalText(earthYears) {
+  if (earthYears >= 1e6) return "arrivée dans un futur lointain";
+  const t0 = typeof simNow === "function" ? simNow() : Date.now();
+  if (earthYears < 1 / 365.25) return "arrivée " + (earthYears * 365.25 * 86400 < 60 ? "presque aussitôt" : "le jour même");
+  if (earthYears < 2) return "arrivée le " + new Date(t0 + earthYears * 365.25 * 864e5).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  const yr = Math.round(new Date(t0).getUTCFullYear() + earthYears);
+  return "arrivée en " + (yr < 1e4 ? String(yr) : fmtNum(yr, 0));
+}
 function fmtYears(y) {
   if (!isFinite(y)) return "∞";
+  if (y < 1 / 365.25 / 24 * 3) return fmtTiny(y);
   if (y < 1 / 365) return fmtNum(y * 365 * 24, 1) + " h";
   if (y < 1) return fmtNum(y * 365, 0) + " jours";
   if (y < 10) return fmtNum(y, 1) + " ans";
@@ -814,6 +831,7 @@ function fmtYears(y) {
   return fmtNum(y / 1e9, 1) + " milliards d'années";
 }
 function fmtYearsShort(y) {
+  if (y < 1 / 365.25 * 2) return fmtTiny(y);
   if (y < 1) return fmtNum(y * 365, 0) + " j";
   if (y < 100) return fmtNum(y, 1) + " ans";
   if (y < 1e6) return fmtNum(y, 0) + " ans";
@@ -1027,26 +1045,98 @@ const selOrigin = document.getElementById("selOrigin");
 const selDest = document.getElementById("selDest");
 const selSpeed = document.getElementById("selSpeed");
 const rngSpeed = document.getElementById("rngSpeed");
-const sorted = STARS.map((s, i) => i).sort((a, b) => STARS[a].d - STARS[b].d);
-sorted.forEach(i => {
-  const s = STARS[i];
-  const txt = (s.d ? `${s.n} · ${fmtLy(s.d)} al` : s.n) + (PLANETS[s.n] ? " 🪐" : "");
-  selOrigin.add(new Option(txt, i));
-  selDest.add(new Option(txt, i));
-});
 SPEEDS.forEach(s => selSpeed.add(new Option(s.n, s.id)));
 selSpeed.value = "c90";
 
-let origin = 0, dest = 1;
-selOrigin.value = origin; selDest.value = dest;
-
-function setDest(i) {
-  if (i === origin) return;
-  dest = i; selDest.value = i; stopTrip(); update(true);
+// ---------- Départ et destination : n'importe quel objet de l'app ----------
+// clés : star:i (étoiles et ciel profond de la carte), sol:Nom (Système solaire), exo:i:k (exoplanètes),
+// dso:i (ciel profond du ciel réaliste), cat:i (étoiles du catalogue)
+// origin/dest restent l'index de l'étoile hôte (-1 hors des étoiles de la carte) pour la mise en évidence
+let oKey = "star:0", dKey = "star:1", origin = 0, dest = 1;
+function endpoint(key) {
+  const c = key.indexOf(":"), t = key.slice(0, c), a = key.slice(c + 1);
+  if (t === "star") {
+    const i = +a, s = STARS[i];
+    if (!s) return null;
+    return { key, name: s.n, host: i, real: s.real.clone(), pos: s.pos.clone(), stop: stopDistance(i), depart: i === 0 ? 0.003 * AU_LY : stopDistance(i),
+      kind: s.k ? s.k[0].toUpperCase() + s.k.slice(1) : typeName(s.t), where: i ? `à ${fmtLy(s.d)} al du Soleil` : "notre étoile", desc: s.desc, color: s.color };
+  }
+  if (t === "sol") {
+    const b = window.Solar && Solar.ready && Solar.body(a);
+    if (!b) return null;
+    // on s'arrête en orbite, à 3 rayons du centre (1 000 km d'une sonde ou d'un petit corps)
+    const stop = Math.max(1000, 3 * b.radiusKm) / LY_KM;
+    return { key, name: a, host: 0, real: b.real, pos: b.map, stop, depart: stop, sol: true, kind: b.kind[0].toUpperCase() + b.kind.slice(1),
+      where: `à ${Solar.fmtDist(b.real.length() * 63241.077)} du Soleil aujourd'hui`.replace(" aujourd'hui", simTime === null ? " aujourd'hui" : ` le ${simDay()}`), desc: b.note, color: b.color || 0x9ff0c8 };
+  }
+  if (t === "exo") {
+    const [i, k] = a.split(":").map(Number), s = STARS[i], p = (PLANETS[s && s.n] || [])[k];
+    if (!p) return null;
+    return { key, name: p.n, host: i, real: s.real.clone(), pos: s.pos.clone(), stop: p.a * AU_LY, depart: p.a * AU_LY, kind: "Exoplanète",
+      where: `autour de ${s.n}, à ${fmtLy(s.d)} al`, desc: `Orbite à ${fmtNum(p.a, p.a < 0.1 ? 3 : 2)} ua de son étoile${p.hz ? ", dans la zone habitable" : ""}. On arrive à cette distance de l'étoile.`, color: 0xcfd8ff };
+  }
+  if ((t === "dso" || t === "cat") && window.Sky && Sky.ready) {
+    const o = t === "dso" ? Sky.dsoList[+a] : Sky.catalog[+a];
+    if (!o) return null;
+    const stop = t === "dso" ? Math.max(1.5 * (o.size || 0), 3 * AU_LY) : 3 * AU_LY;
+    return { key, name: o.name, host: -1, real: o.real.clone(), pos: scenePos(o.real), stop, depart: stop, kind: t === "dso" ? o.kind[0].toUpperCase() + o.kind.slice(1) : "Étoile",
+      where: `à ${fmtLy(o.ly)} al du Soleil${o.far ? " (estimée)" : ""}`, desc: o.desc || "", color: 0xdfe6ff };
+  }
+  return null;
 }
-selOrigin.onchange = () => { origin = +selOrigin.value; if (origin === dest) { dest = origin === 0 ? 1 : 0; selDest.value = dest; } stopTrip(); update(true); };
-selDest.onchange = () => { dest = +selDest.value; if (origin === dest) { origin = dest === 0 ? 1 : 0; selOrigin.value = origin; } stopTrip(); update(true); };
-document.getElementById("btnSwap").onclick = () => { [origin, dest] = [dest, origin]; selOrigin.value = origin; selDest.value = dest; stopTrip(); update(true); };
+let epO = null, epD = null;
+function resolveEndpoints() {
+  epO = endpoint(oKey) || endpoint(oKey = "star:0");
+  epD = endpoint(dKey) || endpoint(dKey = "star:1");
+  origin = epO.host; dest = epD.host;
+}
+// listes de départ et d'arrivée : étoiles, Système solaire, exoplanètes, ciel profond, puis « Autre objet… » (recherche)
+function fillPickers() {
+  [selOrigin, selDest].forEach(sel => {
+    sel.innerHTML = "";
+    const grp = (label, items) => { if (!items.length) return; const g = document.createElement("optgroup"); g.label = label; items.forEach(([v, t]) => g.appendChild(new Option(t, v))); sel.appendChild(g); };
+    const sorted = STARS.map((s, i) => i).sort((a, b) => STARS[a].d - STARS[b].d);
+    grp("Étoiles", sorted.filter(i => !STARS[i].k).map(i => { const s = STARS[i]; return ["star:" + i, (s.d ? `${s.n} · ${fmtLy(s.d)} al` : s.n) + (PLANETS[s.n] ? " 🪐" : "")]; }));
+    if (window.Solar && Solar.ready) {
+      const objs = Solar.objects();
+      grp("Système solaire", objs.filter(x => x.type === "planet" || x.type === "moon").map(x => [x.key, x.o.n]));
+      grp("Comètes, astéroïdes, planètes naines", objs.filter(x => x.type === "small" || x.type === "interstellar").map(x => [x.key, x.o.n]));
+      grp("Sondes", objs.filter(x => x.type === "probe").map(x => [x.key, x.o.n]));
+    }
+    const exo = [];
+    STARS.forEach((s, i) => (i && PLANETS[s.n] || []).forEach((p, k) => exo.push([`exo:${i}:${k}`, `${p.n}`])));
+    grp("Exoplanètes", exo);
+    grp("Ciel profond", sorted.filter(i => STARS[i].k).map(i => ["star:" + i, `${STARS[i].n} · ${fmtLy(STARS[i].d)} al`]));
+    grp("Recherche", [["pick", "🔎 Autre objet…"]]);
+  });
+  syncPickers();
+}
+function syncPickers() {
+  [[selOrigin, oKey, epO], [selDest, dKey, epD]].forEach(([sel, key, ep]) => {
+    if (![...sel.options].some(o => o.value === key)) {
+      let g = sel.querySelector("optgroup[data-extra]");
+      if (!g) { g = document.createElement("optgroup"); g.label = "Choisi"; g.dataset.extra = 1; sel.insertBefore(g, sel.firstChild); }
+      g.appendChild(new Option(ep ? ep.name : key, key));
+    }
+    sel.value = key;
+  });
+}
+function setTrip(o, d) {
+  if (o === d) d = o === "star:0" ? "star:1" : "star:0";
+  oKey = o; dKey = d; stopTrip(); update(true);
+}
+function setDestKey(k) { if (k === oKey) return; setTrip(oKey, k); }
+function setOriginKey(k) { setTrip(k, k === dKey ? oKey : dKey); }
+function setDest(i) { setDestKey("star:" + i); }
+function pickFor(sel, apply, prev) {
+  if (sel.value !== "pick") return apply(sel.value);
+  sel.value = prev;
+  if (window.Info && Info.pick) Info.pick(apply, sel === selOrigin ? "Partir de…" : "Aller vers…");
+}
+selOrigin.onchange = () => pickFor(selOrigin, setOriginKey, oKey);
+selDest.onchange = () => pickFor(selDest, setDestKey, dKey);
+document.getElementById("btnSwap").onclick = () => setTrip(dKey, oKey);
+addEventListener("load", () => { fillPickers(); update(); });
 selSpeed.onchange = () => { document.getElementById("customSpeed").style.display = selSpeed.value === "custom" ? "block" : "none"; stopTrip(); update(); };
 rngSpeed.oninput = () => { stopTrip(); update(); };
 document.getElementById("btnScale").onclick = (e) => {
@@ -1063,30 +1153,37 @@ document.getElementById("btnCollapse").onclick = (e) => {
   e.target.textContent = p.classList.contains("min") ? (innerWidth <= 640 ? "▴" : "▸") : "▾";
 };
 
-function distance(a, b) { return STARS[a].real.distanceTo(STARS[b].real); }
+// départ réel : depuis le Soleil, on part de la Terre
+function fromReal(ep) { return ep.key === "star:0" && window.Solar && Solar.ready ? Solar.earthLy() : ep.real; }
+function tripDistance() { return fromReal(epO).distanceTo(epD.real); }
 
 function update(refocus) {
-  const A = STARS[origin], B = STARS[dest];
-  const dist = distance(origin, dest);
+  resolveEndpoints();
+  if (selOrigin.options.length) syncPickers();
+  const A = epO, B = epD;
+  const dist = tripDistance();
   const prof = speedProfile();
   const trip = computeTrip(dist, prof);
   const hex = "#" + B.color.toString(16).padStart(6, "0");
 
-  const pl = PLANETS[B.n];
+  const pl = dKey.startsWith("star:") ? PLANETS[STARS[dest].n] : null;
   document.getElementById("destCard").innerHTML = `
     <div class="card">
-      <div class="name"><span class="dot" style="background:${hex};color:${hex}"></span>${B.n}</div>
-      <div class="meta">${B.k ? B.k[0].toUpperCase() + B.k.slice(1) : typeName(B.t)} · à ${fmtLy(B.d)} al du Soleil</div>
-      <div class="desc">${B.desc}</div>
-      ${pl ? `<details class="pldet"><summary>🪐 ${pl.length} planète${pl.length > 1 ? "s" : ""} connue${pl.length > 1 ? "s" : ""}${pl.some(p => p.hz) ? ` · <span class="hzt">${pl.filter(p => p.hz).length} en zone habitable</span>` : ""}</summary>${planetTable(B)}</details>` : ""}
+      <div class="name"><span class="dot" style="background:${hex};color:${hex}"></span>${B.name}</div>
+      <div class="meta">${B.kind} · ${B.where}</div>
+      <div class="desc">${B.desc || ""}</div>
+      ${pl ? `<details class="pldet"><summary>🪐 ${pl.length} planète${pl.length > 1 ? "s" : ""} connue${pl.length > 1 ? "s" : ""}${pl.some(p => p.hz) ? ` · <span class="hzt">${pl.filter(p => p.hz).length} en zone habitable</span>` : ""}</summary>${planetTable(STARS[dest])}</details>` : ""}
       <div class="cact">
         <button class="mini" id="btnDestInfo">ⓘ Fiche complète</button>
-        ${pl ? `<button class="mini" id="btnSystem">🪐 Système en 3D</button>` : ""}
+        ${pl || (dest > 0 && PLANETS[STARS[dest].n]) ? `<button class="mini" id="btnSystem">🪐 Système en 3D</button>` : ""}
+        ${B.sol && window.Closeup && Closeup.names && Closeup.names.includes(B.name) ? `<button class="mini" id="btnNear">🔭 Voir de près</button>` : ""}
       </div>
     </div>`;
   const bs = document.getElementById("btnSystem");
   if (bs) bs.onclick = () => viewSystem(dest);
-  document.getElementById("btnDestInfo").onclick = () => { if (window.Info) Info.open("star:" + dest); };
+  const bn = document.getElementById("btnNear");
+  if (bn) bn.onclick = () => Closeup.open(B.name);
+  document.getElementById("btnDestInfo").onclick = () => { if (window.Info) Info.open(dKey); };
 
   const sp = SPEEDS.find(s => s.id === selSpeed.value);
   let note = sp.note || "";
@@ -1096,16 +1193,17 @@ function update(refocus) {
   const lightNote = `La lumière met ${fmtYears(dist)} à faire ce trajet.`;
   const gens = trip.ship / 25;
   document.getElementById("stats").innerHTML = `
-    <div class="stat"><div class="k">Distance</div><div class="v">${fmtLy(dist)} al</div><div class="s">${fmtNum(dist * LY_KM / 1e12, 1)} mille milliards de km</div></div>
+    <div class="stat"><div class="k">Distance</div><div class="v">${fmtD(dist)}</div><div class="s">${dist < 0.01 ? (dist * 63241.077 >= 0.05 ? fmtNum(dist * LY_KM / 1e6, 0) + " millions de km" : "depuis " + A.name) : fmtNum(dist * LY_KM / 1e12, 1) + " mille milliards de km"}</div></div>
     <div class="stat"><div class="k">${prof.mode === "accel" ? "Vitesse max" : "Vitesse"}</div><div class="v">${fmtSpeed(trip.peak)}</div><div class="s">${trip.gamma > 1.01 ? "temps ralenti ×" + fmtNum(trip.gamma, 1) : "pas d'effet relativiste notable"}</div></div>
-    <div class="stat"><div class="k">Temps sur Terre</div><div class="v">${fmtYears(trip.earth)}</div><div class="s">arrivée en ${trip.earth < 1e6 ? fmtNum(2026 + trip.earth, 0) : "un futur lointain"}</div></div>
+    <div class="stat"><div class="k">Temps sur Terre</div><div class="v">${fmtYears(trip.earth)}</div><div class="s">${arrivalText(trip.earth)}</div></div>
     <div class="stat"><div class="k">Temps à bord</div><div class="v">${fmtYears(trip.ship)}</div><div class="s">${gens > 3 ? "≈ " + fmtNum(gens, 0) + " générations" : trip.ship < 1 ? "un voyage express" : "faisable en une vie"}</div></div>
     <div class="stat wide"><div class="s">${lightNote}</div></div>`;
 
   // Ligne de trajet
   if (routeLine) scene.remove(routeLine);
   const g = new THREE.BufferGeometry().setFromPoints([A.pos, B.pos]);
-  routeLine = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0x7fb2ff, dashSize: 1.2, gapSize: 0.8, transparent: true, opacity: 0.8 }));
+  const span = A.pos.distanceTo(B.pos);
+  routeLine = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0x7fb2ff, dashSize: span < 5 ? 0.04 : 1.2, gapSize: span < 5 ? 0.03 : 0.8, transparent: true, opacity: 0.8 }));
   routeLine.computeLineDistances();
   scene.add(routeLine);
 
@@ -1114,7 +1212,11 @@ function update(refocus) {
     s.label.classList.toggle("origin", i === origin);
   });
   syncSystems();
-  if (refocus) { systemView = null; focusOn(A.pos.clone().add(B.pos).multiplyScalar(0.5), A.pos.distanceTo(B.pos)); }
+  if (refocus) {
+    // trajet dans le Système solaire : on se place dans le système ; sinon on cadre la route
+    if (origin === 0 && dest === 0 && (A.sol || B.sol)) { if (!(window.Solar && Solar.near)) viewSystem(0, 6.5); }
+    else { systemView = null; focusOn(A.pos.clone().add(B.pos).multiplyScalar(0.5), span); }
+  }
 }
 
 // ---------- Systèmes planétaires ----------
@@ -1181,7 +1283,7 @@ function buildSystem(i) {
   return { group, planets, star: i };
 }
 function syncSystems() {
-  const want = new Set([0, origin, dest].filter(i => PLANETS[STARS[i].n]));
+  const want = new Set([0, origin, dest].filter(i => i >= 0 && PLANETS[STARS[i].n]));
   for (const [i, sys] of systems) {
     if (!want.has(i)) { scene.remove(sys.group); sys.planets.forEach(pl => pl.label.remove()); systems.delete(i); }
   }
@@ -1237,14 +1339,14 @@ const hud = document.getElementById("hud");
 const btnGo = document.getElementById("btnGo");
 btnGo.onclick = () => tripAnim ? stopTrip() : startTrip();
 function startTrip() {
-  const dist = distance(origin, dest);
+  resolveEndpoints();
+  const dist = tripDistance();
   const prof = speedProfile();
   const trip = computeTrip(dist, prof);
   tripAnim = { t0: performance.now(), dur: Math.min(14000, 6000 + dist * 60), dist, prof, trip, elapsed: 0, mult: 1,
-    origin, dest, from: STARS[origin].pos.clone(), to: STARS[dest].pos.clone(), fromR: STARS[origin].real.clone(), toR: STARS[dest].real.clone(),
-    x0: origin === 0 ? 0.003 * AU_LY : stopDistance(origin), stopDist: stopDistance(dest) };
-  // depuis le Soleil, on part de la Terre
-  if (origin === 0 && window.Solar && Solar.ready) tripAnim.fromR = Solar.earthLy();
+    origin, dest, oKey, dKey, originName: epO.name, destName: epD.name, destDesc: epD.desc || "", destSol: !!epD.sol,
+    from: epO.pos.clone(), to: epD.pos.clone(), fromR: fromReal(epO).clone(), toR: epD.real.clone(),
+    x0: Math.min(epO.depart, dist * 0.3), stopDist: Math.min(epD.stop, dist * 0.7) };
   ship.visible = trail.visible = true;
   if (window.Sky && Sky.ready) Sky.onTripStart(tripAnim);
   hud.classList.add("on");
@@ -1306,7 +1408,7 @@ function stepTrip(now) {
   trailGeo.setFromPoints([T.from, ship.position.clone()]);
   document.getElementById("hudEarth").textContent = fmtYearsShort(t);
   document.getElementById("hudShip").textContent = fmtYearsShort(st.tau);
-  document.getElementById("hudDist").textContent = fmtLy(st.x) + " al";
+  document.getElementById("hudDist").textContent = fmtD(st.x);
   document.getElementById("hudSpeed").textContent = fmtSpeed(Math.max(st.beta, 0));
   document.getElementById("hudBar").style.width = (u * 100) + "%";
   T.u = u; T.f = f; T.t = t; T.st = st;
@@ -1411,14 +1513,14 @@ update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script src="solar.js?v=16"></script>
-<script src="nebulae.js?v=16"></script>
-<script src="sky.js?v=16"></script>
-<script src="info.js?v=16"></script>
-<script src="view.js?v=16"></script>
-<script src="constellations.js?v=16"></script>
-<script src="tonight.js?v=16"></script>
-<script src="timeline.js?v=16"></script>
-<script src="closeup.js?v=16"></script>
+<script src="solar.js?v=17"></script>
+<script src="nebulae.js?v=17"></script>
+<script src="sky.js?v=17"></script>
+<script src="info.js?v=17"></script>
+<script src="view.js?v=17"></script>
+<script src="constellations.js?v=17"></script>
+<script src="tonight.js?v=17"></script>
+<script src="timeline.js?v=17"></script>
+<script src="closeup.js?v=17"></script>
 </body>
 </html>

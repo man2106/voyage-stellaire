@@ -311,6 +311,12 @@ const PROBES = [];
     group.add(line);
     return line;
   }
+  let MOON_MAP = null;
+  function moonDir() {
+    if (!window.Tonight || !Tonight.moonInfo) return new THREE.Vector3(1, 0, 0);
+    const mi = Tonight.moonInfo(simNow()), a = mi.ra * DEG, d = mi.dec * DEG;
+    return new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.sin(d), -Math.cos(d) * Math.sin(a));
+  }
   const SIZE_K = 0.045 / 696000; // unités de carte par km (le Soleil fait 0,045 de rayon, sous le périhélie de Parker)
   const RADIUS_KM = { Mercure: 2440, Vénus: 6052, Terre: 6371, Mars: 3390, Jupiter: 69911, Saturne: 58232, Uranus: 25362, Neptune: 24622 };
   // petit point lumineux de taille fixe à l'écran : repère les planètes trop petites pour être vues en disque
@@ -405,12 +411,7 @@ const PROBES = [];
     // la Lune : à 60 rayons terrestres de la Terre, dans sa vraie direction du jour
     const moon = { n: "Lune", vcat: "planetes", label: addLabel("Lune", "plbl"), mesh: new THREE.Mesh(new THREE.SphereGeometry(SIZE_K * 1737, 16, 12), new THREE.MeshBasicMaterial({ color: 0xcfcfcf })), dot: dotSprite(0xdddddd) };
     group.add(moon.mesh);
-    moon.mapFn = () => {
-      const e = mapPos(bodies["Terre"]);
-      let dir = new THREE.Vector3(1, 0, 0);
-      if (window.Tonight) { const mi = Tonight.moonInfo(simNow()), a = mi.ra * DEG, d = mi.dec * DEG; dir = new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.sin(d), -Math.cos(d) * Math.sin(a)); }
-      return e.add(dir.multiplyScalar(SIZE_K * 384400));
-    };
+    moon.mapFn = MOON_MAP = () => mapPos(bodies["Terre"]).add(moonDir().multiplyScalar(SIZE_K * 384400));
     labelsList.push(moon);
     SMALL.forEach(o => {
       o.vcat = o.kind === "comète" ? "cometes" : "naines";
@@ -548,10 +549,22 @@ const PROBES = [];
   Solar.cockpitBodies = () => {
     const out = [];
     PLANETS_EL.forEach(o => out.push({ name: o.n, real: o.pos.clone().multiplyScalar(AU_LY_), mag: o.mag, temp: o.temp, kind: "planète" }));
+    out.push({ name: "Lune", real: Solar.body("Lune").real, mag: 31.5, temp: 5000, kind: "satellite naturel" });
     SMALL.forEach(o => out.push({ name: o.n, real: o.pos.clone().multiplyScalar(AU_LY_), mag: o.mag, temp: o.temp, kind: o.kind, note: o.note }));
     INTERSTELLAR.forEach(o => out.push({ name: o.n, real: o.pos.clone().multiplyScalar(AU_LY_), mag: 34, temp: 8000, kind: o.kind, note: o.note }));
     SONDES.forEach(s => out.push({ name: s.n, real: s.pos.clone().multiplyScalar(AU_LY_), mag: 35, temp: 9000, kind: "sonde", note: s.note, probe: true }));
     return out;
+  };
+  // ---------- Pour les voyages vers un corps du Système solaire ----------
+  // position réelle (années-lumière, repère des étoiles), position sur la carte et rayon (km)
+  Solar.body = (name) => {
+    const o = PLANETS_EL.concat(SMALL, INTERSTELLAR, SONDES).find(x => x.n === name);
+    if (name === "Lune") return { name, real: bodies["Terre"].clone().addScaledVector(moonDir(), 384400 / AU_KM).multiplyScalar(AU_LY_),
+      map: MOON_MAP().add(group.position), radiusKm: 1737, kind: "satellite naturel", note: MOON.note };
+    if (!o || !o.pos) return null;
+    const probe = SONDES.includes(o);
+    return { name, real: o.pos.clone().multiplyScalar(AU_LY_), map: mapPos(o.pos).add(group.position), radiusKm: RADIUS_KM[name] || 0,
+      kind: probe ? "sonde spatiale" : o.kind || (PLANETS_EL.includes(o) ? "planète" : ""), note: o.note || "", probe, color: o.c };
   };
   build();
   Solar.ready = true;

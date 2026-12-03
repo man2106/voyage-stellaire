@@ -470,7 +470,7 @@
     return T.fromR.clone().addScaledVector(head, Math.min(1, x / Math.max(T.dist, 1e-12)));
   }
   const AU = 63241.077;
-  const fmtDist = (d) => d < 0.03 ? `${fmtNum(d * AU, d * AU < 10 ? 2 : d * AU < 100 ? 1 : 0)} ua` : `${fmtLy(d)} al`;
+  const fmtDist = fmtD;
 
   // ---------- Astres proches visibles du cockpit : planètes, sondes, comètes, exoplanètes ----------
   // Chaque groupe est positionné par rapport à son étoile (ancre) : en float32, une position à 40 al
@@ -512,7 +512,7 @@
     const extra = [];
     [T.origin, T.dest].forEach(i => {
       const s = STARS[i];
-      if (i === 0 || s.k) return;
+      if (!s || i === 0 || s.k) return;
       // l'étoile elle-même, retirée du catalogue pendant le voyage
       const ci = catalog.findIndex(c => c.app === s);
       if (ci >= 0) {
@@ -552,7 +552,7 @@
     dash.speed.textContent = fmtSpeed(b);
     const frac = b <= 0 ? 0 : THREE.MathUtils.clamp((Math.log10(b) + 5) / 5, 0.02, 1);
     dash.arc.style.strokeDashoffset = 157 * (1 - frac);
-    dash.dest.textContent = STARS[T.dest].n;
+    dash.dest.textContent = T.destName;
     dash.left.textContent = `encore ${fmtDist(Math.max(0, T.dist - T.stopDist - st.x))}`;
     dash.bar.style.width = ((T.u || 0) * 100) + "%";
     dash.earth.textContent = fmtYearsShort(T.t || 0);
@@ -586,14 +586,14 @@
     const lim = Math.max(2.5, Math.min(0.1 * L, 40));
     catalog.forEach(c => {
       if (c.far || (!c.name && !c.app)) return;
-      if (c.app === STARS[T.origin] || c.app === STARS[T.dest] || (c.sun && T.origin === 0)) return;
+      if (c.app && (c.app === STARS[T.origin] || c.app === STARS[T.dest]) || (c.sun && T.origin === 0)) return;
       const { t, dmin } = near(c.real);
       if (t < 0.04 || t > 0.96) return;
       const peak = c.M + 5 * Math.log10(Math.max(dmin, 1e-4) / 32.6156);
       if (dmin < lim || peak < -3) found.push({ obj: c, t, dmin, peak, star: true, score: peak - (c.app ? 3 : 0) });
     });
     dsoList.forEach(o => {
-      if (o.milky || o.app === STARS[T.dest] || o.app === STARS[T.origin]) return;
+      if (o.milky || o.app && (o.app === STARS[T.dest] || o.app === STARS[T.origin]) || o.real.distanceTo(T.toR) < 1e-6) return;
       const { t, dmin } = near(o.real);
       if (t < 0.04 || t > 0.96) return;
       if (dmin < Math.max(o.size * 4, 0.1 * L)) found.push({ obj: o, t, dmin, star: false, score: -8 + Math.log10(dmin / o.size) });
@@ -673,15 +673,15 @@
       labelsEl.appendChild(el); labelObjs.push({ real, label: el, ref });
     };
     const keyOf = (o) => o.app ? "star:" + STARS.indexOf(o.app) : o.key || (catalog.indexOf(o) >= 0 ? "cat:" + catalog.indexOf(o) : "");
-    addLbl(T.toR.clone(), STARS[T.dest].n, "hot", "dest", "star:" + T.dest);
+    addLbl(T.toR.clone(), T.destName, "hot", "dest", T.dKey);
     discoveries.forEach(k => addLbl(k.obj.real, k.star ? (k.obj.app ? k.obj.app.n : k.obj.name) : k.obj.name, k.star ? "" : "dso", k, keyOf(k.obj)));
     const AB = T.toR.clone().sub(T.fromR), L = Math.max(AB.length(), 1e-9);
     const distToRoute = (r) => { const t = THREE.MathUtils.clamp(r.clone().sub(T.fromR).dot(AB) / (L * L), 0, 1); return r.distanceTo(T.fromR.clone().addScaledVector(AB, t)); };
     catalog.filter(c => c.name && !c.far && c.M < 1 && distToRoute(c.real) < 45).slice(0, 60).forEach(c => {
-      if (!discoveries.some(k => k.obj === c) && c.app !== STARS[T.dest]) addLbl(c.real, c.app ? c.app.n : c.name, "", null, keyOf(c));
+      if (!discoveries.some(k => k.obj === c) && (!c.app || c.app !== STARS[T.dest]) && c.real.distanceTo(T.toR) > 1e-6) addLbl(c.real, c.app ? c.app.n : c.name, "", null, keyOf(c));
     });
-    showCard("Départ", `${STARS[T.origin].n} → ${STARS[T.dest].n}`,
-      `${fmtLy(T.dist)} al à parcourir · ${discoveries.length} astre${discoveries.length > 1 ? "s" : ""} remarquable${discoveries.length > 1 ? "s" : ""} sur la route`,
+    showCard("Départ", `${T.originName} → ${T.destName}`,
+      `${fmtD(T.dist)} à parcourir · ${discoveries.length} astre${discoveries.length > 1 ? "s" : ""} remarquable${discoveries.length > 1 ? "s" : ""} sur la route`,
       T.prof.mode === "const" && T.prof.beta < 0.3
         ? "Vous êtes à bord. Glissez pour regarder autour du vaisseau, pincez ou utilisez la molette pour zoomer."
         : "Vous êtes à bord. Glissez pour regarder autour, pincez pour zoomer. À très grande vitesse, tout le ciel se resserre vers l'avant et bleuit : c'est l'aberration relativiste. Le bouton « Relativité » montre le ciel sans cet effet.");
@@ -696,7 +696,7 @@
   };
   Sky.onTripEnd = (T) => {
     const dst = STARS[T.dest];
-    showCard("Arrivée", dst.n, `${fmtLy(T.dist)} al parcourues · ${fmtYears(T.trip.earth)} sur Terre, ${fmtYears(T.trip.ship)} à bord`, dst.desc);
+    showCard("Arrivée", T.destName, `trajet de ${fmtD(T.dist)} · ${fmtYears(T.trip.earth)} sur Terre, ${fmtYears(T.trip.ship)} à bord`, T.destDesc);
     discTimer = performance.now() + 7000;
     setTimeout(() => {
       if (tripAnim) return;
@@ -706,8 +706,11 @@
       clearNearBodies();
       trip = null;
       ship.visible = trail.visible = false;
-      if (PLANETS[dst.n]) viewSystem(T.dest);
-      else focusOn(dst.pos.clone(), 10);
+      // arrivée sur un corps du Système solaire : on le montre de près s'il a une vue rapprochée
+      if (T.destSol && window.Closeup && Closeup.names.includes(T.destName)) Closeup.open(T.destName);
+      else if (T.destSol) { viewSystem(0, 6.5); if (window.Info) Info.open(T.dKey); }
+      else if (dst && PLANETS[dst.n]) viewSystem(T.dest);
+      else focusOn(T.to.clone(), 10);
     }, 3500);
   };
   btnView.onclick = () => { if (trip && tripAnim) setCockpit(!Sky.cockpit); };
@@ -827,7 +830,7 @@
         if (!shown) { l.label.style.display = "none"; return; }
       }
       if (placeLabel(l.label, ab, cockpitCam) && l.ref === "dest") {
-        l.label.textContent = `${STARS[T.dest].n} · ${fmtDist(Math.max(0, T.dist - (T.st ? T.st.x : 0)))}`;
+        l.label.textContent = `${T.destName} · ${fmtDist(Math.max(0, T.dist - (T.st ? T.st.x : 0)))}`;
       }
       if (!l.ref && d > 60) l.label.style.display = "none";
     });

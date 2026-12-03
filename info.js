@@ -58,10 +58,20 @@
 
   // ---------- Recherche ----------
   const search = document.getElementById("search"), sInput = document.getElementById("sInput"), sList = document.getElementById("sList");
+  // choix d'un objet pour le voyage : la recherche renvoie l'objet au lieu d'ouvrir sa fiche
+  let pickCb = null;
+  function showTrip() {
+    Info.close();
+    if (window.View && View.setTab) View.setTab("trip");
+    const p = document.getElementById("panel");
+    if (p.classList.contains("min")) document.getElementById("btnCollapse").click();
+  }
+  Info.pick = (cb, title) => { openSearch(); pickCb = cb; sInput.placeholder = title + " (étoile, planète, sonde, galaxie…)"; renderResults(""); };
   function openSearch() {
+    pickCb = null; sInput.placeholder = "Étoile, planète, comète, sonde, galaxie…";
     search.hidden = false; sInput.value = ""; renderResults(""); setTimeout(() => sInput.focus(), 30);
   }
-  function closeSearch() { search.hidden = true; }
+  function closeSearch() { search.hidden = true; pickCb = null; }
   function renderResults(q) {
     const nq = norm(q);
     let res;
@@ -72,7 +82,7 @@
         .concat(LIST.filter(x => x.key.startsWith("star:") && (x.star.k || x.idx < 8)).slice(0, 10));
     } else {
       const words = nq.split(" ");
-      res = LIST.filter(x => words.every(w => x.n.includes(w)))
+      res = LIST.filter(x => words.every(w => x.n.includes(w)) && !(pickCb && x.key.startsWith("con:")))
         .map(x => ({ x, s: (x.n.startsWith(nq) ? 0 : x.n.includes(" " + nq) ? 1 : 2) * 10 + x.rank }))
         .sort((a, b) => a.s - b.s || a.x.name.length - b.x.name.length).slice(0, 40).map(r => r.x);
     }
@@ -86,7 +96,11 @@
     if (e.key === "Enter") { const b = sList.querySelector(".sres"); if (b) b.click(); }
     if (e.key === "Escape") closeSearch();
   });
-  sList.addEventListener("click", e => { const b = e.target.closest("[data-key]"); if (b) { closeSearch(); Info.open(b.dataset.key, true); } });
+  sList.addEventListener("click", e => {
+    const b = e.target.closest("[data-key]"); if (!b) return;
+    const cb = pickCb; closeSearch();
+    if (cb) cb(b.dataset.key); else Info.open(b.dataset.key, true);
+  });
   document.getElementById("btnSearch").onclick = openSearch;
   document.getElementById("sClose").onclick = closeSearch;
   search.addEventListener("click", e => { if (e.target === search) closeSearch(); });
@@ -197,8 +211,6 @@
       }
       if (s.desc) note = esc(s.desc);
       if (i !== 0) sub = `${fmtLy(s.d)} al du Soleil`;
-      if (i !== origin && i !== dest) actions.push(["Choisir comme destination", () => { setDest(i); }]);
-      if (i !== origin) actions.push(["Partir d'ici", () => { origin = i; selOrigin.value = i; if (dest === i) { dest = i === 0 ? 1 : 0; selDest.value = dest; } stopTrip(); update(true); }]);
       if (i === 0 && window.Closeup) actions.push(["🔭 Voir le Soleil de près", () => Closeup.open("Soleil")]);
       if (PLANETS[s.n]) actions.push([i === 0 ? "Voir le système solaire" : "Voir le système", () => { stopTrip(); viewSystem(i, i === 0 ? 6.5 : 4.2); }]);
       focus = () => focusOn(s.pos.clone(), 10);
@@ -214,7 +226,7 @@
       src = "NASA Exoplanet Archive";
       links.push(["NASA Exoplanet Archive", "https://exoplanetarchive.ipac.caltech.edu/", "catalogue officiel des exoplanètes"],
         ["Encyclopédie des planètes extrasolaires", "https://exoplanet.eu/", "Observatoire de Paris"]);
-      actions.push(["Voir le système", () => { stopTrip(); viewSystem(it.idx); }], ["Choisir l'étoile comme destination", () => setDest(it.idx)]);
+      actions.push(["Voir le système", () => { stopTrip(); viewSystem(it.idx); }]);
       focus = () => viewSystem(it.idx);
     } else if (it.key.startsWith("con:")) {
       const c = it.con;
@@ -316,6 +328,13 @@
         else actions.push([`Voir depuis la Terre`, () => Closeup.open(o.n, "Terre")]);
       }
       actions.push(["Voir dans le système solaire", focus]);
+    }
+    // voyage : tout objet (sauf une constellation) peut être une destination ou un point de départ
+    if (!it.key.startsWith("con:") && endpoint(it.key)) {
+      const go = [];
+      if (it.key !== dKey && it.key !== oKey) go.push(["🚀 Y aller", () => { setDestKey(it.key); showTrip(); }]);
+      if (it.key !== oKey) go.push(["Partir d'ici", () => { setOriginKey(it.key); showTrip(); }]);
+      actions.unshift(...go);
     }
     links.push(["Recherche sur Wikipédia", `https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(wiki || it.name)}`, ""]);
     return { facts, actions, links, sub, note, src, focus, wiki, hint, news };
