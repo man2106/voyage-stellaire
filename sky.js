@@ -168,7 +168,7 @@
       if (r2 > 1.0 || vAlpha <= 0.0) discard;
       float k0 = smoothstep(24.0, 72.0, vSize); // astres très brillants : disque éblouissant plus large
       float core = exp(-r2 * mix(22.0, 7.0, k0));
-      float halo = exp(-r2 * 4.5) * (0.4 + 0.4 * k0);
+      float halo = exp(-r2 * 9.0) * (0.18 + 0.22 * k0);
       // aigrettes de diffraction pour les astres les plus brillants
       float k = smoothstep(16.0, 44.0, vSize);
       float spike = k * 0.55 * (exp(-abs(q.x) * 70.0) * exp(-abs(q.y) * 2.8) + exp(-abs(q.y) * 70.0) * exp(-abs(q.x) * 2.8)) * (1.0 - r2);
@@ -211,6 +211,7 @@
       float lum = (v > 0.0 && v < 1.0) ? texture2D(uTex, vec2(l, v)).r : 0.0;
       float grain = fract(sin(dot(floor(vec2(l * 2400.0, v * 900.0)), vec2(12.9898, 78.233))) * 43758.5453);
       lum = pow(lum, 1.6) * uGain * min(D * D, 6.0) * (0.8 + 0.4 * grain);
+      lum = lum / (1.0 + 1.2 * lum); // compression douce : le bulbe galactique ne sature plus en tache blanche
       float core = exp(-pow(min(l, 1.0 - l) * 12.0, 2.0)) * exp(-b * b / 60.0);
       vec3 col = mix(vec3(0.55, 0.62, 0.85), vec3(1.0, 0.86, 0.62), core);
       col = mix(col, D > 1.0 ? vec3(0.6, 0.75, 1.0) : vec3(1.0, 0.55, 0.4), clamp(abs(D - 1.0) * 0.5, 0.0, 0.8));
@@ -238,7 +239,7 @@
       composer = new THREE.EffectComposer(renderer);
       renderPass = new THREE.RenderPass(scene, camera);
       composer.addPass(renderPass);
-      bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.85, 0.5, 0.5);
+      bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.45, 0.35, 0.72);
       composer.addPass(bloom);
       composer.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth / 2, innerHeight / 2);
     }

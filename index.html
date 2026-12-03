@@ -929,9 +929,11 @@ function glowTexture() {
   const c = document.createElement("canvas"); c.width = c.height = 64;
   const g = c.getContext("2d");
   const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  // cœur net et halo court : un halo large brouille les astres voisins
   grd.addColorStop(0, "rgba(255,255,255,1)");
-  grd.addColorStop(0.18, "rgba(255,255,255,0.85)");
-  grd.addColorStop(0.45, "rgba(255,255,255,0.18)");
+  grd.addColorStop(0.12, "rgba(255,255,255,0.9)");
+  grd.addColorStop(0.28, "rgba(255,255,255,0.22)");
+  grd.addColorStop(0.55, "rgba(255,255,255,0.04)");
   grd.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
@@ -982,7 +984,7 @@ function layoutStars() {
   STARS.forEach(s => {
     s.pos = scenePos(s.real);
     s.sprite.position.copy(s.pos);
-    const base = logScale ? 3.2 : 1.6;
+    const base = logScale ? 2.6 : 1.3;
     const k = s.n === "Soleil" ? 1.3 : s.k ? 1.7 : starSize(s.t);
     s.sprite.scale.setScalar(base * k);
     s.sprite.userData.baseScale = base * k;
@@ -1395,12 +1397,12 @@ update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script src="solar.js?v=10"></script>
-<script src="sky.js?v=10"></script>
-<script src="info.js?v=10"></script>
-<script src="view.js?v=10"></script>
-<script src="constellations.js?v=10"></script>
-<script src="tonight.js?v=10"></script>
-<script src="timeline.js?v=10"></script>
+<script src="solar.js?v=11"></script>
+<script src="sky.js?v=11"></script>
+<script src="info.js?v=11"></script>
+<script src="view.js?v=11"></script>
+<script src="constellations.js?v=11"></script>
+<script src="tonight.js?v=11"></script>
+<script src="timeline.js?v=11"></script>
 </body>
 </html>
