@@ -627,9 +627,9 @@
     return [o.name, meta, o.desc || `À ${fmtLy(o.ly)} al du Soleil.`];
   }
 
-  function setCockpit(on) {
-    Sky.cockpit = on;
-    document.body.classList.toggle("cockpit", on);
+  function setCockpit(on, cls = "cockpit") {
+    if (cls === "cockpit") Sky.cockpit = on;
+    document.body.classList.toggle(cls, on);
     controls.enabled = !on;
     starUniforms.uCockpit.value = on ? 1 : 0;
     starUniforms.uLim.value = on ? 7.6 : 9;
@@ -876,6 +876,26 @@
     } else if (!disc.hidden && now > discTimer) disc.hidden = true;
     if (Sky.onFrame) Sky.onFrame(cockpitCam, pos, beta, head);
     Sky.render(cockpitCam);
+  };
+
+  // ---------- Vue rapprochée du Système solaire (closeup.js) : le vrai ciel vu depuis un point du Système solaire ----------
+  Sky.closeupSky = (on) => { if (on) nearSets.forEach(n => { n.pts.visible = false; }); setCockpit(on, "closeup"); if (on) nearSets.forEach(n => { n.pts.visible = false; }); };
+  Sky.skyFrame = (cam, pos) => {
+    const head = new THREE.Vector3(1, 0, 0), ab = new THREE.Vector3();
+    starUniforms.uViewer.value.copy(pos);
+    starUniforms.uBeta.value = mwUniforms.uBeta.value = 0;
+    mwUniforms.uFade.value = 1; mwUniforms.uGain.value = 0.6;
+    mwMesh.position.copy(cam.position); mwMesh.scale.setScalar(1e6); mwMesh.visible = !!VIEW.cat.voie;
+    dsoList.forEach(o => {
+      const { d } = aberrate(o.real, pos, 0, head, ab);
+      o.sprite.position.copy(ab); o.sprite.scale.setScalar(o.size);
+      o.sprite.visible = !o.milky && dsoShown(o);
+      const ang = o.size / d;
+      o.sprite.material.opacity = o.kind === "galaxie" ? THREE.MathUtils.clamp(ang * 4, 0.04, 0.3) : o.kind === "amas ouvert" && o.ly < 1500 ? 0.2 : THREE.MathUtils.clamp(ang * 25, 0.05, 0.85);
+      o.label.style.display = "none";
+    });
+    if (Sky.onFrame) Sky.onFrame(cam, pos, 0, head);
+    Sky.render(cam);
   };
 
   Sky.mapFrame = () => {

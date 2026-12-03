@@ -199,6 +199,7 @@
       if (i !== 0) sub = `${fmtLy(s.d)} al du Soleil`;
       if (i !== origin && i !== dest) actions.push(["Choisir comme destination", () => { setDest(i); }]);
       if (i !== origin) actions.push(["Partir d'ici", () => { origin = i; selOrigin.value = i; if (dest === i) { dest = i === 0 ? 1 : 0; selDest.value = dest; } stopTrip(); update(true); }]);
+      if (i === 0 && window.Closeup) actions.push(["🔭 Voir le Soleil de près", () => Closeup.open("Soleil")]);
       if (PLANETS[s.n]) actions.push([i === 0 ? "Voir le système solaire" : "Voir le système", () => { stopTrip(); viewSystem(i, i === 0 ? 6.5 : 4.2); }]);
       focus = () => focusOn(s.pos.clone(), 10);
       actions.push(["Voir sur la carte", focus]);
@@ -309,6 +310,11 @@
       if (it.type === "planet" || it.type === "moon") links.push(["NASA Science", `https://science.nasa.gov/${{ Mercure: "mercury", Vénus: "venus", Terre: "earth", Mars: "mars", Jupiter: "jupiter", Saturne: "saturn", Uranus: "uranus", Neptune: "neptune", Lune: "moon" }[o.n]}/`, "faits, images et missions"]);
       if (it.type === "planet" && o.n !== "Terre") links.push(["Images des sondes (NASA Photojournal)", `https://photojournal.jpl.nasa.gov/target/${{ Mercure: "mercury", Vénus: "venus", Mars: "mars", Jupiter: "jupiter", Saturne: "saturn", Uranus: "uranus", Neptune: "neptune" }[o.n]}`, ""]);
       focus = () => { stopTrip(); viewSystem(0, 6.5); };
+      if (window.Closeup && Closeup.names.includes(o.n)) {
+        actions.push(["🔭 Voir de près", () => Closeup.open(o.n)]);
+        if (o.n === "Terre") actions.push(["Voir la Terre depuis la Lune", () => Closeup.open("Terre", "Lune")]);
+        else actions.push([`Voir depuis la Terre`, () => Closeup.open(o.n, "Terre")]);
+      }
       actions.push(["Voir dans le système solaire", focus]);
     }
     links.push(["Recherche sur Wikipédia", `https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(wiki || it.name)}`, ""]);

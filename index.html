@@ -394,6 +394,19 @@
   .agk .chip { font-size: 11.5px; padding: 4px 9px; background: rgba(255,255,255,0.04); backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--muted); }
   .agk .chip.on { color: var(--text); border-color: rgba(127,178,255,0.6); background: rgba(127,178,255,0.14); }
   .ttravel { color: var(--accent-2); }
+  /* vue rapprochée du Système solaire */
+  #cuBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 6; width: 560px; max-width: calc(100vw - 16px);
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 10px 12px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  #cuBar[hidden] { display: none; }
+  #cuBar .cutitle { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  #cuBar .cutitle b { color: var(--text); font-size: 15px; }
+  #cuBar .curow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  #cuBar label { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex: 1; min-width: 150px; }
+  #cuBar select { flex: 1; min-width: 0; background: rgba(255,255,255,0.06); border: 1px solid var(--panel-border); border-radius: 8px; padding: 5px 6px; font-size: 13px; color-scheme: dark; }
+  #cuBar .chip { background: rgba(255,255,255,0.05); backdrop-filter: none; -webkit-backdrop-filter: none; min-width: 38px; }
+  #cuBar #cuBack { margin-left: auto; }
+  .lbl.cu { color: #ffe2a8; font-size: 12px; }
+  body.closeup #panel, body.closeup #hint, body.closeup #hud, body.closeup header .tools, body.closeup #tbar, body.closeup #cockpit, body.closeup #cockpitBar { display: none !important; }
   /* machine à remonter le temps */
   #tbar { position: fixed; top: calc(54px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: 470px; max-width: calc(100vw - 32px); z-index: 28;
     background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 8px 10px 8px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
@@ -1364,6 +1377,7 @@ function declutterLabels() {
 function loop(now) {
   requestAnimationFrame(loop);
   if (tripAnim) stepTrip(now);
+  if (window.Closeup && Closeup.active) { Closeup.frame(now); return; }
   if (window.Sky && Sky.ready && Sky.cockpit) { Sky.cockpitFrame(now); return; }
   if (camAnim) {
     const k = Math.min(1, (now - camAnim.t0) / camAnim.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -1397,13 +1411,14 @@ update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script src="solar.js?v=12"></script>
-<script src="nebulae.js?v=12"></script>
-<script src="sky.js?v=12"></script>
-<script src="info.js?v=12"></script>
-<script src="view.js?v=12"></script>
-<script src="constellations.js?v=12"></script>
-<script src="tonight.js?v=12"></script>
-<script src="timeline.js?v=12"></script>
+<script src="solar.js?v=13"></script>
+<script src="nebulae.js?v=13"></script>
+<script src="sky.js?v=13"></script>
+<script src="info.js?v=13"></script>
+<script src="view.js?v=13"></script>
+<script src="constellations.js?v=13"></script>
+<script src="tonight.js?v=13"></script>
+<script src="timeline.js?v=13"></script>
+<script src="closeup.js?v=13"></script>
 </body>
 </html>

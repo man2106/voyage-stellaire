@@ -83,7 +83,7 @@
   // appelé à chaque image par sky.js, avant le rendu : carte (viewer null) ou cockpit (position et vitesse du vaisseau)
   function onFrame(cam, viewer, beta, head) {
     if (!lines) return;
-    const on = !!VIEW.cat.constellations;
+    const on = !!VIEW.cat.constellations && !(cam.fov < 12); // pas de figures dans un champ de jumelles
     lines.visible = on;
     if (!on) { labels.forEach(l => { l.el.style.display = "none"; }); return; }
     const pos = geo.attributes.position.array;
