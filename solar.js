@@ -311,6 +311,13 @@ const PROBES = [];
     group.add(line);
     return line;
   }
+  const SIZE_K = 0.24 / 696000; // unités de carte par km (le Soleil fait 0,24 de rayon)
+  const RADIUS_KM = { Mercure: 2440, Vénus: 6052, Terre: 6371, Mars: 3390, Jupiter: 69911, Saturne: 58232, Uranus: 25362, Neptune: 24622 };
+  // petit point lumineux de taille fixe à l'écran : repère les planètes trop petites pour être vues en disque
+  function dotSprite(color) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false }));
+    sp.scale.setScalar(0.014); group.add(sp); return sp;
+  }
   function glowSprite(color, size) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     sp.scale.setScalar(size); group.add(sp); return sp;
@@ -346,6 +353,7 @@ const PROBES = [];
     labelsList.concat(PROBES).forEach(o => {
       const on = shown(o);
       if (o.mesh) o.mesh.visible = on;
+      if (o.dot) o.dot.visible = on;
       if (o.orbit) o.orbit.visible = on && !!VIEW.cat.orbites;
       if (!on) o.label.style.display = "none";
     });
@@ -357,20 +365,31 @@ const PROBES = [];
   const now = Date.now();
   function build() {
     computePositions(now);
-    // Soleil (petite boule lumineuse au centre en vue rapprochée)
+    // Tailles : le Soleil et les planètes gardent leurs vraies proportions entre eux (Soleil = 109 fois la Terre,
+    // Jupiter = 11 fois la Terre). Les distances, elles, sont compressées (échelle logarithmique) : à la même échelle
+    // que les tailles, Neptune serait à 4,5 km du Soleil sur une carte où celui-ci fait 1 m.
+    const sunM = new THREE.Mesh(new THREE.SphereGeometry(SIZE_K * 696000, 48, 32), new THREE.MeshBasicMaterial({ color: 0xfff1cf }));
+    group.add(sunM);
     PLANETS_EL.forEach(o => {
       o.vcat = "planetes";
       o.orbit = drawOrbit(o, o.n === "Terre" ? 0x7ee0b0 : 0x6f7fb8, o.n === "Terre" ? 0.6 : 0.35);
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: o.c }));
-      m.scale.setScalar({ Jupiter: 0.07, Saturne: 0.06, Uranus: 0.045, Neptune: 0.045 }[o.n] || 0.032);
-      if (o.ring) { const r = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.4, 40), new THREE.MeshBasicMaterial({ color: 0xd9c49a, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })); r.rotation.x = 1.2; m.add(r); }
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshBasicMaterial({ color: o.c }));
+      m.scale.setScalar(SIZE_K * RADIUS_KM[o.n]);
+      if (o.ring) { const r = new THREE.Mesh(new THREE.RingGeometry(1.28, 2.35, 64), new THREE.MeshBasicMaterial({ color: 0xd9c49a, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })); r.rotation.x = 1.2; m.add(r); }
       group.add(m); o.mesh = m;
+      o.dot = dotSprite(o.c);
       o.label = addLabel(o.n, "plbl");
       labelsList.push(o);
     });
-    // la Lune, à côté de la Terre
-    const moon = { n: "Lune", vcat: "planetes", label: addLabel("Lune", "plbl"), mesh: glowSprite(0xdddddd, 0.035) };
-    moon.posFn = () => bodies["Terre"].clone().add(new THREE.Vector3(0.0026, 0, 0));
+    // la Lune : à 60 rayons terrestres de la Terre, dans sa vraie direction du jour
+    const moon = { n: "Lune", vcat: "planetes", label: addLabel("Lune", "plbl"), mesh: new THREE.Mesh(new THREE.SphereGeometry(SIZE_K * 1737, 16, 12), new THREE.MeshBasicMaterial({ color: 0xcfcfcf })), dot: dotSprite(0xdddddd) };
+    group.add(moon.mesh);
+    moon.mapFn = () => {
+      const e = mapPos(bodies["Terre"]);
+      let dir = new THREE.Vector3(1, 0, 0);
+      if (window.Tonight) { const mi = Tonight.moonInfo(simNow()), a = mi.ra * DEG, d = mi.dec * DEG; dir = new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.sin(d), -Math.cos(d) * Math.sin(a)); }
+      return e.add(dir.multiplyScalar(SIZE_K * 384400));
+    };
     labelsList.push(moon);
     SMALL.forEach(o => {
       o.vcat = o.kind === "comète" ? "cometes" : "naines";
@@ -446,9 +465,13 @@ const PROBES = [];
     group.visible = near;
     if (Solar.near !== near) { Solar.near = near; window.dispatchEvent(new CustomEvent("solar-view", { detail: near })); }
     labelsList.forEach(o => {
-      const p = o.posFn ? o.posFn() : o.pos;
-      const mp = mapPos(p);
+      const mp = o.mapFn ? o.mapFn() : mapPos(o.posFn ? o.posFn() : o.pos);
       if (o.mesh) o.mesh.position.copy(mp);
+      if (o.dot) { // le point s'efface quand le disque devient visible
+        o.dot.position.copy(mp);
+        const pxR = o.mesh.geometry.parameters.radius * o.mesh.scale.x / Math.max(1e-6, camera.position.distanceTo(tmp.copy(mp).add(group.position))) * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
+        o.dot.visible = o.mesh.visible && pxR < 3;
+      }
       if (!near || !shown(o) || VIEW.labels === "aucun") { o.label.style.display = "none"; return; }
       tmp.copy(mp).add(group.position).project(camera);
       // les étiquettes des petits corps n'apparaissent qu'en vue rapprochée (ou toutes si on le demande)
