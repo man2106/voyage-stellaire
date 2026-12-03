@@ -1,5 +1,5 @@
 // Cache hors ligne : l'app et ses bibliothèques
-const CACHE = "voyage-stellaire-v7";
+const CACHE = "voyage-stellaire-v8";
 const ASSETS = [
   "./", "index.html", "solar.js", "sky.js", "info.js", "view.js", "data/sky.json", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
@@ -14,11 +14,15 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
-  // réseau d'abord pour la page (mises à jour), cache d'abord pour le reste
-  if (e.request.mode === "navigate") {
-    e.respondWith(fetch(e.request).then(r => { caches.open(CACHE).then(c => c.put(e.request, r.clone())); return r; })
-      .catch(() => caches.match("index.html")));
+  const url = new URL(e.request.url);
+  // fichiers de l'app : réseau d'abord, pour que la page et ses scripts soient toujours de la même version
+  if (e.request.mode === "navigate" || url.origin === location.origin) {
+    e.respondWith(fetch(e.request).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+      return r;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(hit => hit || caches.match("index.html"))));
     return;
   }
+  // bibliothèques (versions figées) : cache d'abord
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
 });

@@ -99,7 +99,8 @@
     const el = e.target.closest("[data-key]");
     if (el) Info.open(el.dataset.key);
   });
-  document.getElementById("paneList").addEventListener("click", e => {
+  const paneList = document.getElementById("paneList");
+  if (paneList) paneList.addEventListener("click", e => {
     const el = e.target.closest(".orow[data-key]");
     if (el) Info.open(el.dataset.key, true);
   });
