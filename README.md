@@ -24,6 +24,7 @@ Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 - Temps de voyage sur Terre et à bord du vaisseau (dilatation du temps relativiste)
 - Animation du trajet avec compteurs en direct
 - Échelle logarithmique ou réelle, grille de distances
+- Système solaire : distances quasi linéaires près du Soleil (les orbites gardent leur vraie forme, comme celle de Parker Solar Probe), compressées au-delà
 - PWA installable, fonctionne hors ligne
 
 Application statique : il suffit d'ouvrir `index.html` ou de publier le dépôt avec GitHub Pages.

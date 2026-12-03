@@ -55,8 +55,8 @@ const PROBES = [];
     const a = raDeg * DEG, d = decDeg * DEG;
     return new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.sin(d), -Math.cos(d) * Math.sin(a));
   }
-  // échelle de la carte : logarithmique, de 0,03 ua à 100 000 ua
-  const R = (au) => 0.25 + 0.5 * Math.log10(1 + au / 0.05);
+  // échelle de la carte : quasi linéaire près du Soleil (les orbites gardent leur forme), logarithmique au-delà (jusqu'à 100 000 ua)
+  const R = (au) => 0.5 * Math.log10(1 + au / 0.05);
   function mapPos(v) { const au = v.length(); return au ? v.clone().multiplyScalar(R(au) / au) : v.clone(); }
 
   // ---------- Catalogue ----------
@@ -311,7 +311,7 @@ const PROBES = [];
     group.add(line);
     return line;
   }
-  const SIZE_K = 0.24 / 696000; // unités de carte par km (le Soleil fait 0,24 de rayon)
+  const SIZE_K = 0.045 / 696000; // unités de carte par km (le Soleil fait 0,045 de rayon, sous le périhélie de Parker)
   const RADIUS_KM = { Mercure: 2440, Vénus: 6052, Terre: 6371, Mars: 3390, Jupiter: 69911, Saturne: 58232, Uranus: 25362, Neptune: 24622 };
   // petit point lumineux de taille fixe à l'écran : repère les planètes trop petites pour être vues en disque
   function dotSprite(color) {
