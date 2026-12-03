@@ -36,6 +36,7 @@
       ["catalogue", "Toutes les étoiles", "catalogue de plus de 8 000 étoiles", 0xcad7ff],
       ["ciel", "Ciel profond", "nébuleuses, amas et galaxies", 0xff8fb0],
       ["voie", "Voie lactée", "la bande lumineuse en arrière-plan", 0x8f9fd8],
+      ["constellations", "Constellations", "les 88 figures du ciel ; dans le cockpit, elles se déforment", 0x6f8fd8],
     ] },
     { g: "Système solaire", note: "visible en vue rapprochée du Soleil", items: [
       ["planetes", "Planètes et Lune", "", 0xd9b37a],
@@ -234,7 +235,7 @@
         probes.forEach(x => { (grps[x.o.grp] = grps[x.o.grp] || []).push(x); });
         for (const g in grps) group("Sondes · " + g, grps[g].sort((a, b) => a.o.fromEarth - b.o.fromEarth).map(x =>
           row(x.key, x.o.n, `${x.o.ag || ""}${x.o.note ? " · " + x.o.note : ""}`, `${x.o.approx ? "≈ " : ""}${fmtAu(x.o.fromEarth)}`, `signal ${fmtSignal(x.o.fromEarth)}`, "#9ff0c8")));
-        note = "Positions calculées pour aujourd'hui (JPL Horizons, éléments orbitaux). Sondes : distance depuis la Terre et temps de trajet du signal radio ; « ≈ » position approchée.";
+        note = `Positions calculées pour ${simDay()} (JPL Horizons, éléments orbitaux). Sondes : distance depuis la Terre et temps de trajet du signal radio ; « ≈ » position approchée.`;
       }
     } else if (scope === "stars") {
       const items = [];

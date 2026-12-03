@@ -217,10 +217,197 @@
     return { passes, src };
   }
 
+  // ---------- Calendrier du ciel ----------
+  // Longitudes écliptiques géocentriques (écliptique J2000 ; « de la date » pour les saisons : précession + aberration)
+  const lonDeg = (v) => wrap360(Math.atan2(v[1], v[0]) / DEG);
+  function sunLon(ms) { const e = Solar.helioEcl("Terre", ms); return wrap360(lonDeg([-e[0], -e[1], -e[2]]) + 1.3969713 * (jd(ms) - 2451545) / 36525 - 0.00569); }
+  function geo(name, ms) { const p = Solar.helioEcl(name, ms), e = Solar.helioEcl("Terre", ms); return { g: [p[0] - e[0], p[1] - e[1], p[2] - e[2]], e }; }
+  function elong(name, ms) { // écart angulaire Soleil-planète vu de la Terre, et côté (est = le soir)
+    const { g, e } = geo(name, ms), s = [-e[0], -e[1], -e[2]];
+    const c = (g[0] * s[0] + g[1] * s[1] + g[2] * s[2]) / Math.hypot(...g) / Math.hypot(...s);
+    return { sep: Math.acos(Math.max(-1, Math.min(1, c))) / DEG, east: wrap360(lonDeg(g) - lonDeg(s)) < 180 };
+  }
+  // instant où f (angle, en degrés) passe par target, en cherchant jour par jour
+  function angleCrossings(f, from, to, target, step = DAY) {
+    const out = [], d = (t) => wrap360(f(t) - target + 180) - 180;
+    let a = d(from);
+    for (let t = from + step; t <= to; t += step) {
+      const b = d(t);
+      if (Math.sign(a) !== Math.sign(b) && Math.abs(b - a) < 90) { // dans un sens ou dans l'autre
+        let lo = t - step, hi = t; const up = a < 0;
+        for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if ((d(m) < 0) === up) lo = m; else hi = m; }
+        out.push(hi);
+      }
+      a = b;
+    }
+    return out;
+  }
+  function extrema(f, from, to, wantMax, step = DAY) {
+    const out = [];
+    for (let t = from + step; t + step <= to; t += step) {
+      const a = f(t - step), b = f(t), c = f(t + step);
+      if (wantMax ? b > a && b >= c : b < a && b <= c) {
+        let lo = t - step, hi = t + step;
+        for (let k = 0; k < 40; k++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if ((f(m1) < f(m2)) === wantMax) lo = m1; else hi = m2; }
+        out.push((lo + hi) / 2);
+      }
+    }
+    return out;
+  }
+  const SHOWERS = [ // pic annuel (UTC), taux horaire zénithal (Organisation internationale des météores)
+    [0, 4, "Quadrantides", 110, "du Bouvier", "Pic bref, quelques heures seulement."],
+    [3, 22, "Lyrides", 18, "de la Lyre", "Poussières de la comète Thatcher."],
+    [4, 6, "Êta Aquarides", 50, "du Verseau", "Poussières de la comète de Halley ; mieux vues de l'hémisphère sud."],
+    [6, 30, "Delta Aquarides du Sud", 25, "du Verseau", "Mieux vues de l'hémisphère sud."],
+    [7, 13, "Perséides", 100, "de Persée", "Poussières de la comète Swift-Tuttle : l'essaim le plus populaire de l'été."],
+    [9, 8, "Draconides", 10, "du Dragon", "Poussières de la comète Giacobini-Zinner ; mieux en début de soirée."],
+    [9, 21, "Orionides", 20, "d'Orion", "Poussières de la comète de Halley."],
+    [10, 17, "Léonides", 15, "du Lion", "Poussières de la comète Tempel-Tuttle ; tempêtes historiques en 1833, 1966 et 2001."],
+    [11, 14, "Géminides", 150, "des Gémeaux", "Le plus riche essaim de l'année, issu de l'astéroïde Phaéton."],
+    [11, 22, "Ursides", 10, "de la Petite Ourse", "Poussières de la comète Tuttle."],
+  ];
+  // éclipses (NASA, F. Espenak) : date UTC du maximum, type, où la voir
+  const ECLIPSES = [
+    ["2026-02-17", "sol", "Éclipse annulaire de Soleil", "Antarctique."],
+    ["2026-03-03", "lune", "Éclipse totale de Lune", "Asie, Australie, Pacifique, Amériques."],
+    ["2026-08-12", "sol", "Éclipse totale de Soleil", "Groenland, Islande, nord de l'Espagne ; forte éclipse partielle en France."],
+    ["2026-08-28", "lune", "Éclipse partielle de Lune", "Amériques, Europe, Afrique."],
+    ["2027-02-06", "sol", "Éclipse annulaire de Soleil", "Amérique du Sud, Afrique de l'Ouest."],
+    ["2027-02-20", "lune", "Éclipse de Lune par la pénombre", "À peine perceptible : la Lune s'assombrit légèrement."],
+    ["2027-08-02", "sol", "Éclipse totale de Soleil", "Sud de l'Espagne, Afrique du Nord, Égypte : jusqu'à 6 min 23 s de totalité près de Louxor. Partielle en France."],
+    ["2027-08-17", "lune", "Éclipse de Lune par la pénombre", "À peine perceptible."],
+    ["2028-01-12", "lune", "Éclipse partielle de Lune", "Amériques, Europe, Afrique."],
+    ["2028-01-26", "sol", "Éclipse annulaire de Soleil", "Amérique du Sud, Portugal et Espagne au coucher du Soleil ; partielle en France."],
+    ["2028-07-06", "lune", "Éclipse partielle de Lune", "Europe, Afrique, Asie, Australie."],
+    ["2028-07-22", "sol", "Éclipse totale de Soleil", "Australie (Sydney), Nouvelle-Zélande."],
+    ["2028-12-31", "lune", "Éclipse totale de Lune", "Asie, Australie, Europe au lever de la Lune."],
+    ["2029-01-14", "sol", "Éclipse partielle de Soleil", "Amérique du Nord."],
+    ["2029-06-12", "sol", "Éclipse partielle de Soleil", "Arctique, Scandinavie."],
+    ["2029-06-26", "lune", "Éclipse totale de Lune", "Amériques, Europe de l'Ouest et Afrique en fin de nuit."],
+    ["2029-07-11", "sol", "Éclipse partielle de Soleil", "Chili, Argentine."],
+    ["2029-12-05", "sol", "Éclipse partielle de Soleil", "Pointe de l'Amérique du Sud, Antarctique."],
+    ["2029-12-20", "lune", "Éclipse totale de Lune", "Europe, Afrique, Asie, Amériques : visible en France en soirée."],
+    ["2030-06-01", "sol", "Éclipse annulaire de Soleil", "Afrique du Nord, Grèce, Turquie, Russie ; partielle en France."],
+    ["2030-06-15", "lune", "Éclipse partielle de Lune", "Europe, Afrique, Asie."],
+    ["2030-11-25", "sol", "Éclipse totale de Soleil", "Afrique australe, Australie."],
+    ["2030-12-09", "lune", "Éclipse de Lune par la pénombre", "À peine perceptible."],
+  ];
+  // grandes étapes des missions spatiales (agences)
+  const MISSIONS = [
+    ["2027-08-12", "Lucy survole Eurybate", "Premier astéroïde troyen de Jupiter visité, avec sa petite lune Queta.", "Lucy"],
+    ["2027-09-15", "Lucy survole Polymèle", "Deuxième troyen de Jupiter, lui aussi accompagné d'une lune.", "Lucy"],
+    ["2028-04-18", "Lucy survole Leucos", "Un troyen qui tourne très lentement sur lui-même (446 heures).", "Lucy"],
+    ["2028-11-11", "Lucy survole Orus", "Le plus gros troyen de ce premier passage.", "Lucy"],
+    ["2029-04-13", "Apophis frôle la Terre", "À 32 000 km, plus près que les satellites géostationnaires, visible à l'œil nu depuis l'Europe et l'Afrique.", "Apophis"],
+    ["2029-04-23", "OSIRIS-APEX rejoint Apophis", "La sonde étudiera comment le passage près de la Terre a modifié l'astéroïde.", "OSIRIS-APEX"],
+    ["2029-08-01", "Psyche arrive à l'astéroïde Psyché", "Un astéroïde riche en métal, peut-être le cœur d'une ancienne planète.", "Psyche"],
+    ["2030-04-11", "Europa Clipper arrive à Jupiter", "Une cinquantaine de survols d'Europe et de son océan caché.", "Europa Clipper"],
+    ["2031-07-15", "Juice arrive à Jupiter", "Puis se mettra en orbite autour de Ganymède en 2034.", "Juice"],
+    ["2031-07-10", "Hayabusa2 arrive à 1998 KY26", "Un petit astéroïde de 11 m qui tourne sur lui-même en 5 minutes.", "Hayabusa2"],
+    ["2061-07-28", "Retour de la comète de Halley", "Au plus près du Soleil ; bien mieux placée qu'en 1986.", "Comète de Halley"],
+  ];
+  const PL_OUT = ["Mars", "Jupiter", "Saturne", "Uranus", "Neptune"];
+  let agCache = null;
+  function agendaEvents(from) {
+    const to = from + 366 * DAY;
+    if (agCache && agCache.from === from) return agCache.ev;
+    const ev = [];
+    const add = (t, icon, title, sub, extra = {}) => { if (t >= from && t <= to) ev.push(Object.assign({ t, icon, title, sub }, extra)); };
+    // phases de la Lune
+    for (let t = from, k = 0; k < 30 && t < to; k++) {
+      const n = nextPhase(t, 0), f = nextPhase(t, 180);
+      const next = [n, f].filter(Boolean).sort((a, b) => a - b)[0];
+      if (!next) break;
+      const isNew = next === n;
+      add(next, isNew ? "🌑" : "🌕", isNew ? "Nouvelle lune" : "Pleine lune", isNew ? "Nuits sans Lune : idéal pour les galaxies et les nébuleuses." : "Lune visible toute la nuit.", { kind: "lune", time: true });
+      t = next + 2 * DAY;
+    }
+    // saisons
+    [[0, "Équinoxe de mars", "Début du printemps dans l'hémisphère nord : le jour et la nuit durent presque autant."],
+     [90, "Solstice de juin", "Le jour le plus long de l'année dans l'hémisphère nord."],
+     [180, "Équinoxe de septembre", "Début de l'automne dans l'hémisphère nord."],
+     [270, "Solstice de décembre", "Le jour le plus court de l'année dans l'hémisphère nord."]]
+      .forEach(([a, n, s]) => angleCrossings(sunLon, from, to, a).forEach(t => add(t, a % 180 ? "☀️" : "🌗", n, s, { kind: "saison", time: true })));
+    // la Terre au plus près et au plus loin du Soleil
+    const rE = (t) => Math.hypot(...Solar.helioEcl("Terre", t));
+    extrema(rE, from, to, false).forEach(t => add(t, "🌍", "La Terre au plus près du Soleil", `Périhélie : ${fmtNum(rE(t) * 149.598, 1)} millions de km. Ce n'est pas ce qui fait les saisons !`, { kind: "saison" }));
+    extrema(rE, from, to, true).forEach(t => add(t, "🌍", "La Terre au plus loin du Soleil", `Aphélie : ${fmtNum(rE(t) * 149.598, 1)} millions de km.`, { kind: "saison" }));
+    // oppositions : la planète face au Soleil, visible toute la nuit et au plus brillant
+    PL_OUT.forEach(n => angleCrossings(t => { const { g } = geo(n, t); return lonDeg(g) - sunLon(t) + 1.3969713 * (jd(t) - 2451545) / 36525; }, from, to, 180, n === "Mars" ? DAY : 4 * DAY)
+      .forEach(t => { const p = planetEq(n, t); add(t, "🪐", `Opposition ${/^[AEIOUÉ]/.test(n) ? "d'" : "de "}${n}`, `Face au Soleil : visible toute la nuit, au plus près de la Terre (${fmtNum(p.r * 149.6, 0)} millions de km) et au plus brillant (mag. ${fmtMag(p.mag)}).`, { kind: "planete", key: "sol:" + n }); }));
+    // plus grandes élongations de Mercure et Vénus
+    ["Mercure", "Vénus"].forEach(n => extrema(t => elong(n, t).sep, from, to, true).forEach(t => {
+      const e = elong(n, t);
+      add(t, "✨", `${n} au plus loin du Soleil`, `À ${fmtNum(e.sep, 0)}° du Soleil, ${e.east ? "visible le soir après le coucher du Soleil, à l'ouest" : "visible le matin avant le lever du Soleil, à l'est"}.`, { kind: "planete", key: "sol:" + n });
+    }));
+    // étoiles filantes, avec l'éclairement de la Lune au pic
+    const y0 = new Date(from).getUTCFullYear();
+    [y0, y0 + 1].forEach(y => SHOWERS.forEach(([m, d, n, zhr, con, s]) => {
+      const t = Date.UTC(y, m, d, 2);
+      const fr = moonInfo(t).frac;
+      const moon = fr < 0.3 ? "Lune discrète : bonnes conditions." : fr > 0.7 ? `Lune brillante (${fmtNum(fr * 100, 0)} %) : seules les plus vives seront visibles.` : `Lune éclairée à ${fmtNum(fr * 100, 0)} %.`;
+      add(t, "☄️", `Étoiles filantes : ${n}`, `Jusqu'à ${zhr} par heure dans un ciel parfait, venant de la constellation ${con}. ${s} ${moon}`, { kind: "filantes" });
+    }));
+    ECLIPSES.forEach(([d, k, n, s]) => add(Date.parse(d) + 12 * 3600e3, k === "sol" ? "🌘" : "🌒", n, s, { kind: "eclipse", day: true }));
+    MISSIONS.forEach(([d, n, s, key]) => add(Date.parse(d) + 12 * 3600e3, "🛰️", n, s, { kind: "mission", key: "sol:" + key, day: true }));
+    ev.sort((a, b) => a.t - b.t);
+    agCache = { from, ev };
+    return ev;
+  }
+  // prochains lancements (The Space Devs, Launch Library 2), en ligne seulement
+  let launches = null;
+  async function loadLaunches() {
+    if (launches) return launches;
+    try { const c = JSON.parse(sessionStorage.getItem("vs-launches") || "null"); if (c && Date.now() - c.t < 3600e3) return (launches = c.l); } catch (e) {}
+    const r = await fetch("https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=8&mode=list");
+    if (!r.ok) throw new Error("ll2 " + r.status);
+    const j = await r.json();
+    launches = (j.results || []).map(x => ({ name: x.name, net: x.net, status: x.status && (x.status.abbrev || x.status.name), where: x.location || x.pad || "", lsp: x.lsp_name || "" }));
+    try { sessionStorage.setItem("vs-launches", JSON.stringify({ t: Date.now(), l: launches })); } catch (e) {}
+    return launches;
+  }
+  const monthName = (ms) => { const s = new Date(ms).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); return s[0].toUpperCase() + s.slice(1); };
+  const shortDay = (ms) => new Date(ms).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+  function agendaRow(e) {
+    return `<button class="orow wrap" data-t="${e.t}"${e.key ? ` data-k="${esc(e.key)}"` : ""}><span class="aicon">${e.icon}</span>
+      <span class="on">${esc(e.title)}<small>${esc(e.sub)}</small></span><span class="od">${shortDay(e.t)}<small>${e.time ? hhmm(e.t) : ""}</small></span></button>`;
+  }
+  function renderAgenda() {
+    const from = simNow();
+    const ev = agendaEvents(new Date(from).setHours(0, 0, 0, 0));
+    const KINDS = [["tout", "Tout"], ["eclipse", "Éclipses"], ["filantes", "Étoiles filantes"], ["planete", "Planètes"], ["lune", "Lune"], ["mission", "Missions"]];
+    const list = ev.filter(e => agKind === "tout" || e.kind === agKind || (agKind === "lune" && e.kind === "saison"));
+    let html = `<div class="chips small agk">${KINDS.map(([k, n]) => `<button class="chip${k === agKind ? " on" : ""}" data-agk="${k}">${n}</button>`).join("")}</div>`;
+    if (simTime === null && (agKind === "tout" || agKind === "mission")) html += `<h3 class="th">Prochains lancements</h3><div id="tnLaunch"><p class="vnote">Chargement…</p></div>`;
+    let month = "";
+    list.forEach(e => { const m = monthName(e.t); if (m !== month) { month = m; html += `<h3 class="th">${m}</h3>`; } html += agendaRow(e); });
+    if (!list.length) html += `<p class="vnote">Rien de prévu dans les 12 mois qui suivent.</p>`;
+    const later = MISSIONS.concat(ECLIPSES.filter(x => x[1] === "sol" && /totale|annulaire/.test(x[2])).map(x => [x[0], x[2], x[3]]))
+      .filter(x => Date.parse(x[0]) > from + 366 * DAY).sort((a, b) => Date.parse(a[0]) - Date.parse(b[0]));
+    if (later.length && (agKind === "tout" || agKind === "mission" || agKind === "eclipse")) {
+      html += `<h3 class="th">Plus tard</h3>` + later.filter(x => agKind === "tout" || (agKind === "mission") === !!x[3]).map(x => `<button class="orow wrap" data-t="${Date.parse(x[0]) + 12 * 3600e3}"${x[3] ? ` data-k="sol:${esc(x[3])}"` : ""}><span class="aicon">${x[3] ? "🛰️" : "🌘"}</span>
+        <span class="on">${esc(x[1])}<small>${esc(x[2])}</small></span><span class="od">${new Date(x[0]).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })}</span></button>`).join("");
+    }
+    html += `<p class="src">Touchez un événement pour voir le ciel et le Système solaire à cette date. Phases, saisons, oppositions et élongations calculées dans votre appareil (à quelques minutes près) ; éclipses : NASA (F. Espenak) ; étoiles filantes : Organisation internationale des météores ; missions : NASA, ESA, JAXA ; lancements : The Space Devs.</p>`;
+    body.innerHTML = html;
+    if (document.getElementById("tnLaunch")) renderLaunches();
+  }
+  async function renderLaunches() {
+    const el = document.getElementById("tnLaunch");
+    try {
+      const l = await loadLaunches();
+      if (!document.body.contains(el)) return;
+      el.innerHTML = l.length ? l.slice(0, 6).map(x => `<div class="orow static wrap"><span class="aicon">🚀</span><span class="on">${esc(x.name)}<small>${esc([x.lsp, x.where].filter(Boolean).join(" · "))}</small></span>
+        <span class="od">${shortDay(Date.parse(x.net))}<small>${x.status === "Go" ? hhmm(Date.parse(x.net)) : x.status === "TBD" ? "date à confirmer" : esc(x.status || "")}</small></span></div>`).join("") : `<p class="vnote">Aucun lancement annoncé.</p>`;
+    } catch (e) {
+      if (document.body.contains(el)) el.innerHTML = `<p class="vnote">Liste des lancements indisponible pour le moment (hors connexion ou service saturé). Voir <a href="https://nextspaceflight.com/launches/" target="_blank" rel="noopener">Next Spaceflight</a>.</p>`;
+    }
+  }
+
   // ---------- Interface ----------
   const box = document.getElementById("tonight");
   const body = document.getElementById("tnBody");
-  let W = null, tSel = null, summary = null;
+  let W = null, tSel = null, summary = null, tab = "nuit", agKind = "tout";
   function chart(ms) {
     const S = 320, C = S / 2, R = C - 22;
     const sa = sunAlt(ms);
@@ -229,6 +416,23 @@
     let g = `<circle cx="${C}" cy="${C}" r="${R}" fill="${sky}" stroke="rgba(140,160,255,0.45)"/>`;
     [30, 60].forEach(a => { g += `<circle cx="${C}" cy="${C}" r="${R * (90 - a) / 90}" fill="none" stroke="rgba(140,160,255,0.14)"/>`; });
     DIRS_S.forEach((d, k) => { const [x, y] = P(-7, k * 45); g += `<text x="${x}" y="${y + 4}" class="tcard${k % 2 ? " sm" : ""}">${d}</text>`; });
+    // constellations
+    if (window.Const && Const.ready && VIEW.cat.constellations) {
+      let d = "", names = "";
+      const hv = (ra, dec) => { const pr = radec(precess(vecRaDec(ra, dec), ms)); return altaz(pr.ra, pr.dec, ms); };
+      Const.list.forEach(c => {
+        c.lines.forEach(seg => {
+          let prev = null;
+          seg.forEach(([ra, dec]) => {
+            const h = hv(ra, dec);
+            if (prev && prev.alt > 0 && h.alt > 0) { const [x1, y1] = P(prev.alt, prev.az), [x2, y2] = P(h.alt, h.az); d += `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`; }
+            prev = h;
+          });
+        });
+        if (c.rank === 1) { const h = hv(c.lbl[0], c.lbl[1]); if (h.alt > 8) { const [x, y] = P(h.alt, h.az); names += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="tcon" data-key="con:${c.id}">${esc(c.fr)}</text>`; } }
+      });
+      g += `<path d="${d}" class="tconl"/>${names}`;
+    }
     // écliptique : le chemin du Soleil, de la Lune et des planètes
     let path = "", pen = false;
     for (let l = 0; l <= 360; l += 4) {
@@ -260,7 +464,11 @@
     return a > -0.8 ? "Soleil levé" : a > -6 ? "crépuscule civil" : a > -12 ? "crépuscule nautique" : a > -18 ? "crépuscule astronomique" : "nuit noire";
   }
   function render() {
-    const now = Date.now();
+    box.querySelectorAll("[data-tt]").forEach(b => b.classList.toggle("on", b.dataset.tt === tab));
+    box.querySelector(".tnhead h2").textContent = tab === "agenda" ? (simTime === null ? "Les rendez-vous du ciel" : "Le ciel après le " + new Date(simTime).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))
+      : simTime === null ? "Que voir ce soir ?" : "Le ciel du " + new Date(simTime).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    if (tab === "agenda") return renderAgenda();
+    const now = simNow();
     W = nightWindow(now);
     if (tSel === null || tSel < W.sunset || tSel > W.sunrise) tSel = Math.max(Math.min(now, W.sunrise), W.dusk + 3600e3 < W.sunrise ? Math.min(W.dusk + 3600e3, W.sunrise) : W.sunset);
     if (now > W.sunset && now < W.sunrise) tSel = now;
@@ -278,7 +486,7 @@
       return `<button class="orow${vis(r) ? "" : " off"}" data-key="${esc(b.key)}"><span class="odot" style="background:${b.col};color:${b.col}"></span>
         <span class="on">${esc(b.name)}<small>${when}${where}</small></span><span class="od">mag. ${fmtMag(b.mag)}<small>${vis(r) ? eyeWord(b.mag) : ""}</small></span></button>`;
     };
-    body.innerHTML = `
+    body.innerHTML = (simTime !== null ? `<p class="vnote ttravel">🕰 Date choisie avec la machine à remonter le temps. <a href="#" id="tnToday">Revenir à aujourd'hui</a></p>` : "") + `
       <div class="tplace"><span>📍 <b>${esc(place.name || `${fmtNum(Math.abs(place.lat), 2)}° ${place.lat >= 0 ? "N" : "S"}, ${fmtNum(Math.abs(place.lon), 2)}° ${place.lon >= 0 ? "E" : "O"}`)}</b></span>
         <button class="chip" id="tnLocate">Me localiser</button></div>
       <p class="vnote">Nuit du ${dayName(W.sunset)} : coucher du Soleil à ${hhmm(W.sunset)}, nuit noire de ${hhmm(W.dusk)} à ${hhmm(W.dawn)}, lever à ${hhmm(W.sunrise)}.</p>
@@ -289,7 +497,7 @@
       <h3 class="th">La Lune</h3>
       <button class="orow" data-key="sol:Lune"><span class="odot" style="background:#f4f1e6;color:#f4f1e6"></span>
         <span class="on">${mi.phaseName}<small>${moonRise ? "lever " + hhmm(moonRise) : ""}${moonRise && moonSet ? " · " : ""}${moonSet ? "coucher " + hhmm(moonSet) : ""} · à ${fmtNum(Math.round(mi.km / 100) * 100)} km</small></span><span class="od">${fmtNum(mi.frac * 100, 0)} %<small>éclairée</small></span></button>
-      <p class="vnote">${[[0, "Nouvelle lune"], [90, "Premier quartier"], [180, "Pleine lune"], [270, "Dernier quartier"]].map(([a, n]) => [n, nextPhase(Date.now(), a)]).filter(x => x[1]).sort((a, b) => a[1] - b[1])
+      <p class="vnote">${[[0, "Nouvelle lune"], [90, "Premier quartier"], [180, "Pleine lune"], [270, "Dernier quartier"]].map(([a, n]) => [n, nextPhase(simNow(), a)]).filter(x => x[1]).sort((a, b) => a[1] - b[1])
         .map(([n, t]) => `${n} : ${new Date(t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} à ${hhmm(t)}`).join(" · ")}</p>
       <h3 class="th">Les planètes</h3>${planetRows.map(prow).join("")}
       <h3 class="th">Station spatiale internationale</h3><div id="tnIss"><p class="vnote">Calcul des passages…</p></div>
@@ -302,6 +510,8 @@
       document.getElementById("tnState").textContent = stateText(tSel);
     };
     document.getElementById("tnLocate").onclick = locate;
+    const td = document.getElementById("tnToday");
+    if (td) td.onclick = (e) => { e.preventDefault(); if (window.Timeline) Timeline.setDate(null); };
     renderIss(now);
   }
   async function renderIss(now) {
@@ -335,10 +545,21 @@
   function close() { box.hidden = true; document.body.classList.remove("tonight-open"); }
   document.getElementById("btnTonight").onclick = () => box.hidden ? open() : close();
   document.getElementById("tnClose").onclick = close;
+  box.querySelectorAll("[data-tt]").forEach(b => b.onclick = () => { tab = b.dataset.tt; body.scrollTop = 0; render(); });
   box.addEventListener("click", e => {
+    const kb = e.target.closest("[data-agk]");
+    if (kb) { agKind = kb.dataset.agk; render(); return; }
+    const ev = e.target.closest("[data-t]");
+    if (ev) { // un événement du calendrier : on règle la machine à remonter le temps sur cette date
+      tab = "nuit"; tSel = null;
+      if (window.Timeline) Timeline.setDate(+ev.dataset.t); else render();
+      if (ev.dataset.k && window.Info) Info.open(ev.dataset.k, false);
+      body.scrollTop = 0;
+      return;
+    }
     const el = e.target.closest("[data-key]");
     if (el && window.Info) Info.open(el.dataset.key, false); // la fiche s'ouvre par-dessus ; la fermer revient ici
   });
   addEventListener("keydown", e => { if (e.key === "Escape" && !box.hidden) close(); });
-  window.Tonight = { open, close, moonInfo, planetEq, altaz, sunAlt, nightWindow, setPlace: (p) => { place = p; } };
+  window.Tonight = { open, close, refresh: () => { if (!box.hidden) { tSel = null; render(); } }, moonInfo, planetEq, altaz, sunAlt, nightWindow, setPlace: (p) => { place = p; } };
 })();

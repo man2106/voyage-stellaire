@@ -51,6 +51,7 @@
       Sky.dsoList.forEach((o, i) => { if (!o.app && !o.milky) add({ key: "dso:" + i, name: o.name, kind: o.kind, group: "Ciel profond", dso: o, sub: `${fmtLy(o.ly)} al`, rank: 3 }); });
       Sky.catalog.forEach((c, i) => { if (c.name && !c.app && !c.sun) add({ key: "cat:" + i, name: c.name, kind: "étoile", group: "Étoiles", cat: c, sub: `${fmtLy(c.ly)} al${c.far ? " (estimée)" : ""}`, rank: 4 }); });
     }
+    if (window.Const && Const.ready) Const.list.forEach(c => add({ key: "con:" + c.id, name: c.fr, alias: c.la + " " + c.id, kind: "constellation", group: "Constellations", con: c, sub: c.la, rank: 2 }));
     STARS.forEach((s, i) => { if (s.label) s.label.dataset.key = "star:" + i; });
   }
   Info.registry = () => REG;
@@ -214,6 +215,25 @@
         ["Encyclopédie des planètes extrasolaires", "https://exoplanet.eu/", "Observatoire de Paris"]);
       actions.push(["Voir le système", () => { stopTrip(); viewSystem(it.idx); }], ["Choisir l'étoile comme destination", () => setDest(it.idx)]);
       focus = () => viewSystem(it.idx);
+    } else if (it.key.startsWith("con:")) {
+      const c = it.con;
+      wiki = c.fr + " (constellation)"; hint = "constellation";
+      sub = `Constellation · en latin ${esc(c.la)}`;
+      note = Const.note(c);
+      const br = Const.brightest(c);
+      facts.push(["Nom latin", c.la], ["Génitif (pour nommer ses étoiles)", c.gen ? `${c.gen} (ex. Alpha ${c.gen})` : "—"], ["Abréviation officielle", c.id]);
+      if (br.length) facts.push(["Étoiles principales", br.slice(0, 5).map(x => `${x.s.name} (mag. ${fmtNum(x.m, 1)}, ${fmtLy(x.s.ly)} al)`).join(", ")]);
+      if (br.length > 1) {
+        const ds = br.map(x => x.s.ly).filter(d => d < 5000);
+        if (ds.length > 1) facts.push(["Distance de ses étoiles", `de ${fmtLy(Math.min(...ds))} à ${fmtLy(Math.max(...ds))} années-lumière : vues d'ailleurs, elles ne formeraient pas cette figure`]);
+      }
+      facts.push(["Les 88 constellations", "fixées par l'Union astronomique internationale en 1922, limites tracées en 1930"]);
+      src = "tracés d3-celestial (O. Frohn), étoiles et distances du catalogue de l'app";
+      links.push(["Union astronomique internationale : les constellations", "https://www.iau.org/public/themes/constellations/", "cartes officielles de chaque constellation"]);
+      if (!VIEW.cat.constellations) actions.push(["Afficher les constellations", () => { VIEW.cat.constellations = 1; if (window.View) View.apply(); }]);
+      const dir = new THREE.Vector3(Math.cos(c.lbl[1] * Math.PI / 180) * Math.cos(c.lbl[0] * Math.PI / 180), Math.sin(c.lbl[1] * Math.PI / 180), -Math.cos(c.lbl[1] * Math.PI / 180) * Math.sin(c.lbl[0] * Math.PI / 180));
+      focus = () => { const t = controls.target.clone(); camAnim = { t0: performance.now(), dur: 1000, fromT: t, toT: t.clone(), fromP: camera.position.clone(), toP: t.clone().addScaledVector(dir, -Math.max(30, camera.position.distanceTo(t))) }; };
+      actions.push(["Regarder vers elle", focus]);
     } else if (it.key.startsWith("dso:")) {
       const o = it.dso;
       wiki = o.name.replace(/\s*\(.*\)\s*$/, ""); hint = o.kind;
@@ -248,19 +268,23 @@
         sub = `${esc(o.ag || "")}${o.launch ? ` · lancée le ${fmtDate(o.launch)}` : ""}`;
         if (o.ag) facts.push(["Agence", o.ag]);
         if (o.launch) {
-          const yrs = (Date.now() - Date.parse(o.launch)) / (365.25 * 864e5);
+          const yrs = (simNow() - Date.parse(o.launch)) / (365.25 * 864e5);
           facts.push(["Lancement", `${fmtDate(o.launch)} (il y a ${fmtNum(yrs, yrs < 2 ? 1 : 0)} an${yrs >= 2 ? "s" : ""})`]);
         }
-        facts.push(["Où est-elle ?", esc(o.grp || "")]);
+        if (simTime === null) facts.push(["Où est-elle ?", esc(o.grp || "")]);
+        if (o.path && simTime !== null) { // étapes de la mission (machine à remonter le temps)
+          const st = o.path.filter(w => w.b !== "hz" && w.t > Date.parse(o.launch) + 864e5);
+          if (st.length) facts.push(["Étapes", st.map(w => `${w.b} : ${fmtDate(new Date(w.t).toISOString().slice(0, 10))}`).join("<br>")]);
+        }
       } else if (it.type === "planet") {
         sub = `Planète du système solaire`;
-      } else sub = it.type === "moon" ? "Satellite naturel de la Terre" : `à ${fmtNum(r, r < 10 ? 2 : 1)} ua du Soleil aujourd'hui`;
+      } else sub = it.type === "moon" ? "Satellite naturel de la Terre" : `à ${fmtNum(r, r < 10 ? 2 : 1)} ua du Soleil ${simDay()}`;
       if (o.n !== "Terre") {
-        facts.push(["Distance à la Terre aujourd'hui", `${Solar.fmtDist(o.fromEarth)} (${fmtKm(o.fromEarth * 1.496e8)})`]);
+        facts.push([`Distance à la Terre ${simDay()}`, `${Solar.fmtDist(o.fromEarth)} (${fmtKm(o.fromEarth * 1.496e8)})`]);
         facts.push([it.type === "probe" ? "Temps du signal radio" : "Temps de trajet de la lumière", `${fmtLight(o.fromEarth)} depuis la Terre`]);
       }
-      if (it.type !== "moon") facts.push(["Distance au Soleil aujourd'hui", `${fmtNum(r, r < 10 ? 3 : 1)} ua (${fmtKm(r * 1.496e8)})`]);
-      if (o.speed) facts.push(["Vitesse (par rapport au Soleil)", `${fmtNum(o.speed, o.speed < 10 ? 2 : 1)} km/s, soit ${fmtSci(Math.round(o.speed * 3600))} km/h`]);
+      if (it.type !== "moon") facts.push([`Distance au Soleil ${simDay()}`, `${fmtNum(r, r < 10 ? 3 : 1)} ua (${fmtKm(r * 1.496e8)})`]);
+      if (o.speed) facts.push([simTime === null ? "Vitesse (par rapport au Soleil)" : "Vitesse le 2 décembre 2026", `${fmtNum(o.speed, o.speed < 10 ? 2 : 1)} km/s, soit ${fmtSci(Math.round(o.speed * 3600))} km/h`]);
       if (o.a && it.type !== "probe") {
         facts.push(["Demi-grand axe de l'orbite", `${fmtNum(o.a, 3)} ua`], ["Excentricité", fmtNum(o.e, 3)], ["Inclinaison", `${fmtNum(o.i, 1)}°`]);
         facts.push(["Périhélie / aphélie", `${fmtNum(o.a * (1 - o.e), 2)} ua / ${fmtNum(o.a * (1 + o.e), 2)} ua`]);
@@ -269,7 +293,9 @@
       }
       if (o.hyper && it.type !== "probe") facts.push(["Trajectoire", "hyperbolique : il quitte définitivement le système solaire"]);
       if (it.type === "moon") facts.push(["Distance moyenne à la Terre", "384 400 km"], ["Diamètre", "3 474 km"], ["Période de révolution", "27,3 jours"]);
-      src = o.hz ? `JPL Horizons (NASA), état au 2 décembre 2026, propagé jusqu'à aujourd'hui${o.hyper ? " en ligne droite" : " par la mécanique de Kepler"}`
+      const past = simTime !== null && o.path && simNow() < o.path[o.path.length - 1].t;
+      src = past ? "position reconstituée d'après les dates de lancement, de survol et d'arrivée (approximation)"
+        : o.hz ? `JPL Horizons (NASA), état au 2 décembre 2026, propagé jusqu'à ${simDay() === "aujourd'hui" ? "aujourd'hui" : simDay().replace(/^le /, "au ")}${o.hyper ? " en ligne droite" : " par la mécanique de Kepler"}`
         : it.type === "planet" ? "éléments orbitaux du JPL (E. M. Standish)" : it.type === "probe" ? (o.mode === "at" ? `position de ${o.body === "Terre" ? "la Lune" : o.body}, autour de laquelle elle orbite` : o.mode === "near" ? "position estimée (pas d'éphéméride publique)" : "point de Lagrange Soleil-Terre, à 1,5 million de km de la Terre") : "";
       if (o.note) note = esc(o.note);
       if (it.type === "probe") {
@@ -433,4 +459,5 @@
   // ---------- Démarrage ----------
   const init = () => { buildRegistry(); renderResults(""); };
   if (window.Sky && Sky.ready) init(); else { buildRegistry(); addEventListener("sky-ready", init); }
+  addEventListener("const-ready", init);
 })();

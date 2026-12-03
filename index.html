@@ -112,6 +112,8 @@
   #discovery .dd { font-size: 13px; margin-top: 6px; line-height: 1.4; }
   #loading { position: fixed; right: 16px; bottom: calc(60px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted); }
   #loading[hidden] { display: none; }
+  .lbl.con { color: rgba(140,170,240,0.55); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; transform: translate(-50%, -50%); }
+  .lbl.con.r1 { color: rgba(160,190,255,0.7); }
   .lbl.sky { color: rgba(230,235,255,0.8); font-size: 11px; pointer-events: none; }
   .lbl.sky.hot { color: var(--accent-2); font-weight: 600; font-size: 13px; }
   .lbl.sky.dso { color: #ffc2d6; }
@@ -365,6 +367,8 @@
   .tchart .tlbl { fill: rgba(230,236,255,0.8); font-size: 9.5px; cursor: pointer; }
   .tchart .tlbl.pl { fill: #ffe3a8; font-size: 10.5px; font-weight: 600; }
   .tchart .tobj { cursor: pointer; }
+  .tchart .tconl { fill: none; stroke: rgba(130,160,235,0.38); stroke-width: 0.8; }
+  .tchart .tcon { fill: rgba(150,180,245,0.6); font-size: 7.5px; letter-spacing: 0.08em; text-transform: uppercase; text-anchor: middle; cursor: pointer; }
   .tchart .tecl { fill: none; stroke: rgba(255,207,107,0.35); stroke-dasharray: 3 3; }
   .ttime { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 6px; }
   .ttime b { font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -380,6 +384,37 @@
     body.tonight-open #panel { display: none; }
     .tchart { max-width: 290px; }
   }
+  .ttabs { margin-top: 10px; }
+  #tonight .seg .chip.on { background: rgba(127,178,255,0.2); color: var(--text); }
+  #tonight .seg .chip { font-size: 12.5px; background: rgba(255,255,255,0.04); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .orow.wrap { align-items: flex-start; }
+  .orow.wrap .on small { white-space: normal; }
+  .orow .aicon { flex: 0 0 22px; font-size: 16px; line-height: 20px; text-align: center; }
+  .agk { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .agk .chip { font-size: 11.5px; padding: 4px 9px; background: rgba(255,255,255,0.04); backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--muted); }
+  .agk .chip.on { color: var(--text); border-color: rgba(127,178,255,0.6); background: rgba(127,178,255,0.14); }
+  .ttravel { color: var(--accent-2); }
+  /* machine à remonter le temps */
+  #tbar { position: fixed; top: calc(54px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: 470px; max-width: calc(100vw - 32px); z-index: 28;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 8px 10px 8px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  #tbar[hidden] { display: none; }
+  #tbar .tbrow { display: flex; gap: 5px; align-items: center; }
+  #tbar .chip { font-size: 12px; padding: 5px 8px; white-space: nowrap; background: rgba(255,255,255,0.05); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #tbar .ix { margin-left: auto; background: none; border: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 4px 6px; }
+  #tbDate { flex: 1; min-width: 0; background: rgba(255,255,255,0.06); border: 1px solid var(--panel-border); border-radius: 8px; padding: 4px 6px; font-size: 13px; color-scheme: dark; text-align: center; }
+  #tbRange { width: 100%; margin: 8px 0 4px; accent-color: var(--accent-2); }
+  #tbar .tbsub select { flex: 1; min-width: 0; background: rgba(255,255,255,0.06); border: 1px solid var(--panel-border); border-radius: 8px; padding: 5px 6px; font-size: 12.5px; color-scheme: dark; }
+  #tbar .tbnote { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  #tbar .tbnote b { color: var(--accent-2); font-weight: 600; }
+  #btnTime.on { border-color: var(--accent-2); color: var(--accent-2); }
+  body.cockpit #tbar { display: none; }
+  @media (max-width: 640px) {
+    #tbar { left: 8px; right: 8px; width: auto; max-width: none; transform: none; top: calc(46px + env(safe-area-inset-top)); padding: 6px 8px; }
+    #tbar .chip { font-size: 11px; padding: 4px 6px; }
+    #tbar [data-m="-1"], #tbar [data-m="1"] { display: none; }
+    #tbar .tbnote { display: none; }
+    #tbar .tbsub { margin-top: 0; }
+  }
 </style>
 </head>
 <body>
@@ -391,6 +426,7 @@
   <div class="tools">
     <button class="chip" id="btnSearch" title="Chercher un astre, une comète, une sonde… (touche /)" aria-label="Chercher">🔍<span class="lbltxt"> Chercher</span></button>
     <button class="chip" id="btnTonight" title="Ce qui est visible dans le ciel ce soir, depuis chez vous">🌙<span class="lbltxt"> Ce soir</span></button>
+    <button class="chip" id="btnTime" title="Machine à remonter le temps : la carte à une autre date, de 1957 à 2100">🕰<span class="lbltxt"> Date</span></button>
     <button class="chip" id="btnProbes" title="Système solaire, sondes et comètes">☀︎<span class="lbltxt"> Système solaire</span></button>
     <button class="chip on" id="btnQuality" title="Qualité d'image">HD</button>
   </div>
@@ -407,7 +443,8 @@
 
 <aside id="tonight" hidden aria-label="Ce soir dans le ciel">
   <button class="ix" id="tnClose" aria-label="Fermer">✕</button>
-  <div class="tnhead"><div class="ikind">Ce soir dans le ciel</div><h2>Que voir ce soir ?</h2></div>
+  <div class="tnhead"><div class="ikind">Ce soir dans le ciel</div><h2>Que voir ce soir ?</h2>
+    <div class="seg ttabs" role="tablist"><button class="chip on" data-tt="nuit">🌙 Cette nuit</button><button class="chip" data-tt="agenda">📅 Agenda du ciel</button></div></div>
   <div id="tnBody"></div>
 </aside>
 <aside id="info" hidden>
@@ -785,7 +822,7 @@ let logScale = true;
 
 // ---------- Filtres d'affichage (réglés dans l'onglet « Affichage », voir view.js) ----------
 const VIEW_DEFAULT = {
-  cat: { proches: 1, catalogue: 1, ciel: 1, voie: 1, planetes: 1, naines: 1, cometes: 1, interstellaires: 1, sondes: 1, orbites: 1, ceintures: 1 },
+  cat: { proches: 1, catalogue: 1, ciel: 1, voie: 1, constellations: 1, planetes: 1, naines: 1, cometes: 1, interstellaires: 1, sondes: 1, orbites: 1, ceintures: 1 },
   cls: "OBAFGKM", dso: { galaxie: 1, nebuleuse: 1, amas: 1 }, ag: { NASA: 1, ESA: 1, Chine: 1, Japon: 1, Inde: 1, Autres: 1 },
   maxLy: Infinity, mag: 99, planetsOnly: false, labels: "essentiels",
 };
@@ -794,6 +831,10 @@ try {
   const saved = JSON.parse(localStorage.getItem("vs-view") || "null");
   if (saved) { for (const k in saved) if (k in VIEW) VIEW[k] = typeof VIEW[k] === "object" ? Object.assign(VIEW[k], saved[k]) : saved[k]; if (saved.maxLy == null) VIEW.maxLy = Infinity; }
 } catch (e) {}
+// machine à remonter le temps : date simulée (null = maintenant)
+let simTime = null;
+const simNow = () => simTime ?? Date.now();
+const simDay = () => simTime === null ? "aujourd'hui" : "le " + new Date(simTime).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 function dsoFam(k) { return /amas/.test(k) ? "amas" : /nébuleuse|rémanent/.test(k) ? "nebuleuse" : "galaxie"; }
 // une étoile (ou destination du ciel profond) de l'app est-elle montrée ?
 function starShown(i) {
@@ -1306,7 +1347,7 @@ function declutterLabels() {
   for (const el of labelsEl.children) {
     if (el.style.display !== "block") continue;
     const c = el.classList;
-    const rank = c.contains("sel") || c.contains("origin") ? 0 : c.contains("zone") ? 5 : c.contains("small") ? 4 : c.contains("dim") ? 3 : c.contains("plbl") ? 1 : 2;
+    const rank = c.contains("sel") || c.contains("origin") ? 0 : c.contains("zone") ? 5 : c.contains("small") ? 4 : c.contains("dim") || c.contains("con") ? 3 : c.contains("plbl") ? 1 : 2;
     const w = el.textContent.length * (rank === 0 ? 7 : 5.8) + 4, x = parseFloat(el.style.left) + 8, y = parseFloat(el.style.top);
     items.push({ el, rank, x0: x, x1: x + w, y0: y - 6, y1: y + 6 });
   }
@@ -1354,10 +1395,12 @@ update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script src="solar.js?v=9"></script>
-<script src="sky.js?v=9"></script>
-<script src="info.js?v=9"></script>
-<script src="view.js?v=9"></script>
-<script src="tonight.js?v=9"></script>
+<script src="solar.js?v=10"></script>
+<script src="sky.js?v=10"></script>
+<script src="info.js?v=10"></script>
+<script src="view.js?v=10"></script>
+<script src="constellations.js?v=10"></script>
+<script src="tonight.js?v=10"></script>
+<script src="timeline.js?v=10"></script>
 </body>
 </html>

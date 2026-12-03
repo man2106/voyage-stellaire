@@ -217,6 +217,56 @@ const PROBES = [];
     { n: "Tianwen-2", grp: "En route", mode: "near", r: 1.0, dl: 4, ag: "CNSA", launch: "2025-05-28", wiki: "Tianwen-2", approx: true, note: "Arrivée en 2026 auprès de Kamoʻoalewa, quasi-satellite de la Terre, pour en rapporter des échantillons (retour prévu fin 2027)." },
   ];
   SONDES.forEach(s => { if (s.mode === "hz") attachHZ(s); s.deep = !!s.hyper; });
+  // Trajectoires passées et futures (machine à remonter le temps) : étapes datées (lancement, survols, arrivée).
+  // Entre deux étapes, la sonde est placée sur une spirale entre les deux astres (approximation) ; « hz » = position JPL.
+  const PATHS = {
+    "Voyager 1": [["1977-09-05", "Terre"], ["1979-03-05", "Jupiter"], ["1980-11-12", "Saturne"], [null, "hz"]],
+    "Voyager 2": [["1977-08-20", "Terre"], ["1979-07-09", "Jupiter"], ["1981-08-26", "Saturne"], ["1986-01-24", "Uranus"], ["1989-08-25", "Neptune"], [null, "hz"]],
+    "New Horizons": [["2006-01-19", "Terre"], ["2007-02-28", "Jupiter"], ["2015-07-14", "Pluton"], ["2019-01-01", "Arrokoth"], [null, "hz"]],
+    "Parker Solar Probe": [["2018-08-12", "Terre"], ["2018-10-03", "Vénus"], [null, "hz"]],
+    "Solar Orbiter": [["2020-02-10", "Terre"], [null, "hz"]],
+    "Juno": [["2011-08-05", "Terre"], ["2013-10-09", "Terre"], ["2016-07-05", "Jupiter"]],
+    "Juice": [["2023-04-14", "Terre"], ["2024-08-20", "Terre"], ["2025-08-31", "Vénus"], ["2026-09-29", "Terre"], [null, "hz"], ["2029-01-18", "Terre"], ["2031-07-15", "Jupiter"]],
+    "Europa Clipper": [["2024-10-14", "Terre"], ["2025-03-01", "Mars"], [null, "hz"], ["2026-12-03", "Terre"], ["2030-04-11", "Jupiter"]],
+    "Psyche": [["2023-10-13", "Terre"], ["2026-05-23", "Mars"], [null, "hz"]],
+    "Lucy": [["2021-10-16", "Terre"], ["2022-10-16", "Terre"], ["2024-12-13", "Terre"], [null, "hz"]],
+    "Hera": [["2024-10-07", "Terre"], ["2025-03-12", "Mars"], [null, "hz"]],
+    "OSIRIS-APEX": [["2016-09-08", "Terre"], ["2017-09-22", "Terre"], ["2018-12-03", "Bennu"], ["2021-05-10", "Bennu"], ["2023-09-24", "Terre"], [null, "hz"], ["2029-04-13", "Apophis"]],
+    "Hayabusa2": [["2014-12-03", "Terre"], ["2015-12-03", "Terre"], ["2018-06-27", "Ryugu"], ["2019-11-13", "Ryugu"], ["2020-12-05", "Terre"], [null, "hz"]],
+    "BepiColombo": [["2018-10-20", "Terre"], ["2020-04-10", "Terre"], ["2020-10-15", "Vénus"], ["2021-08-10", "Vénus"], ["2026-11-21", "Mercure"]],
+    "Mars Odyssey": [["2001-04-07", "Terre"], ["2001-10-24", "Mars"]],
+    "Mars Express": [["2003-06-02", "Terre"], ["2003-12-25", "Mars"]],
+    "Mars Reconnaissance Orbiter": [["2005-08-12", "Terre"], ["2006-03-10", "Mars"]],
+    "ExoMars TGO": [["2016-03-14", "Terre"], ["2016-10-19", "Mars"]],
+    "Tianwen-1": [["2020-07-23", "Terre"], ["2021-02-10", "Mars"]],
+    "Hope": [["2020-07-19", "Terre"], ["2021-02-09", "Mars"]],
+    "Curiosity": [["2011-11-26", "Terre"], ["2012-08-06", "Mars"]],
+    "Perseverance": [["2020-07-30", "Terre"], ["2021-02-18", "Mars"]],
+  };
+  SONDES.forEach(s => { if (PATHS[s.n]) s.path = PATHS[s.n].map(([d, b]) => ({ t: d ? Date.parse(d) : HZ_EPOCH, b })); });
+  function bodyAt(name, ms) {
+    const pl = PLANETS_EL.find(p => p.n === name);
+    if (pl) return ecl2scene(helio(pl, ms));
+    const sm = SMALL.find(p => p.n === name);
+    return sm ? ecl2scene(hzPos(sm, ms)) : new THREE.Vector3();
+  }
+  // interpolation en coordonnées polaires (rayon, longitude dans le sens direct, hauteur)
+  function spiral(a, b, f) {
+    const la = Math.atan2(-a.z, a.x), ra = Math.hypot(a.x, a.z);
+    let lb = Math.atan2(-b.z, b.x); const rb = Math.hypot(b.x, b.z);
+    while (lb < la) lb += 2 * Math.PI;
+    const l = la + (lb - la) * f, r = ra + (rb - ra) * f;
+    return new THREE.Vector3(Math.cos(l) * r, a.y + (b.y - a.y) * f, -Math.sin(l) * r);
+  }
+  function pathPos(s, ms) {
+    const P = s.path, at = (w) => w.p || (w.p = w.b === "hz" ? ecl2scene(hzPos(s, w.t)) : bodyAt(w.b, w.t));
+    if (ms <= P[0].t) return at(P[0]).clone();
+    for (let k = 0; k + 1 < P.length; k++) {
+      if (ms < P[k + 1].t) return spiral(at(P[k]), at(P[k + 1]), (ms - P[k].t) / (P[k + 1].t - P[k].t));
+    }
+    const last = P[P.length - 1];
+    return last.b === "hz" ? ecl2scene(hzPos(s, ms)) : null; // null : reste auprès de l'astre d'arrivée
+  }
   PLANETS_EL.forEach(p => { p.wiki = p.n === "Terre" ? "Terre" : p.n + " (planète)"; p.en = { Mercure: "Mercury", Vénus: "Venus", Terre: "", Mars: "Mars", Jupiter: "Jupiter", Saturne: "Saturn", Uranus: "Uranus", Neptune: "Neptune" }[p.n]; });
 
   // ---------- Positions du jour ----------
@@ -228,10 +278,13 @@ const PROBES = [];
     SONDES.forEach((s, k) => {
       let p;
       const jitter = (n) => new THREE.Vector3(Math.cos(n * 2.4), Math.sin(n * 1.3) * 0.5, Math.sin(n * 2.4));
-      if (s.mode === "hz") p = ecl2scene(hzPos(s, ms));
+      const pp = s.path ? pathPos(s, ms) : null;
+      if (pp) p = pp;
+      else if (s.mode === "hz" && !s.path) p = ecl2scene(hzPos(s, ms));
+      else if (s.mode === "hz") p = bodies[s.path[s.path.length - 1].b].clone().add(jitter(k).multiplyScalar(0.0002 * bodies[s.path[s.path.length - 1].b].length()));
       else if (s.mode === "L1") p = earth.clone().multiplyScalar(0.99).add(jitter(k).multiplyScalar(0.0005));
       else if (s.mode === "L2") p = earth.clone().multiplyScalar(1.01).add(jitter(k).multiplyScalar(0.0005));
-      else if (s.mode === "at") p = bodies[s.body].clone().add(jitter(s.off + 1).multiplyScalar(0.0001 * bodies[s.body].length()));
+      else if (s.mode === "at") p = bodies[s.body || s.path[s.path.length - 1].b].clone().add(jitter(s.off + 1).multiplyScalar(0.0001 * bodies[s.body].length()));
       else { // sur une orbite proche, décalée en longitude par rapport à la Terre
         const lon = Math.atan2(-earth.z, earth.x) + s.dl * DEG;
         p = new THREE.Vector3(Math.cos(lon) * s.r, 0, -Math.sin(lon) * s.r);
@@ -285,7 +338,8 @@ const PROBES = [];
     if (/ISRO/.test(ag)) out.push("Inde");
     return out.length ? out : ["Autres"];
   };
-  const shown = (o) => window.infoKey === "sol:" + o.n || !!VIEW.cat[o.vcat] && (o.vcat !== "sondes" || agFam(o.ag || "").some(a => VIEW.ag[a]));
+  const launched = (o) => !(o.vcat === "sondes" && o.launch && Date.parse(o.launch) > simNow());
+  const shown = (o) => launched(o) && (window.infoKey === "sol:" + o.n || !!VIEW.cat[o.vcat] && (o.vcat !== "sondes" || agFam(o.ag || "").some(a => VIEW.ag[a])));
   Solar.agFam = agFam;
   Solar.shown = shown;
   Solar.applyView = () => {
@@ -434,6 +488,13 @@ const PROBES = [];
     return out;
   };
   Solar.HZ_EPOCH = HZ_EPOCH;
+  // machine à remonter le temps : recalcule toutes les positions pour une date
+  Solar.setTime = (ms) => {
+    computePositions(ms);
+    INTERSTELLAR.forEach(o => { if (o.orbit) o.orbit.geometry.setFromPoints([mapPos(ecl2scene(hzPos(o, ms - 3652 * DAY))), mapPos(o.pos)]); if (o.orbit) o.orbit.computeLineDistances(); });
+    SONDES.forEach(s => { if (s.line) { s.line.geometry.setFromPoints([new THREE.Vector3(), mapPos(s.pos)]); s.line.computeLineDistances(); } });
+    Solar.applyView();
+  };
   Solar.earth = () => bodies["Terre"];
   // position héliocentrique écliptique J2000 (ua) d'une planète à une date donnée (pour « Ce soir dans le ciel »)
   Solar.helioEcl = (name, ms) => { const o = PLANETS_EL.find(p => p.n === name); return o ? helio(o, ms) : null; };

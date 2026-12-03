@@ -862,6 +862,7 @@
       showCard("En approche", name, meta, desc);
       discTimer = now + 6500 / Math.sqrt(tripAnim ? tripAnim.mult : 1);
     } else if (!disc.hidden && now > discTimer) disc.hidden = true;
+    if (Sky.onFrame) Sky.onFrame(cockpitCam, pos, beta, head);
     Sky.render(cockpitCam);
   };
 
@@ -875,6 +876,7 @@
     if (tripAnim && !Sky.cockpit && trip) {
       if (!disc.hidden && performance.now() > discTimer) disc.hidden = true;
     }
+    if (Sky.onFrame) Sky.onFrame(camera, null);
   };
 
   // ---------- Chargement ----------
@@ -886,6 +888,7 @@
     starUniforms.uLog.value = logScale ? 1 : 0;
     layoutMap();
     Sky.applyView();
+    Sky.aberrate = aberrate;
     Sky.catalog = catalog; Sky.dsoList = dsoList; Sky.mapPos = mapPos; Sky.bvToTemp = bvToTemp;
     Sky.ready = true;
     window.dispatchEvent(new Event("sky-ready"));

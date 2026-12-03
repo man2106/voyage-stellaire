@@ -11,6 +11,9 @@ Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 - Rendu haute qualité : halo lumineux (bloom), aigrettes de diffraction, textures détaillées ; bouton « HD » pour le couper (coupé automatiquement si l'appareil peine)
 - Choix du départ et de la destination, sur la carte ou dans les listes
 - « Ce soir dans le ciel » : depuis votre position, carte du ciel de la nuit avec curseur d'heure, Lune (phase, lever, coucher, prochaines phases), planètes et étoiles brillantes visibles avec leurs heures et leur direction, prochains passages visibles de la Station spatiale internationale
+- Les 88 constellations : figures et noms sur la carte, sur la carte du ciel du soir et dans le cockpit (tracées entre les vraies étoiles, elles se déforment puis disparaissent quand on s'éloigne du Soleil), avec une fiche par constellation (histoire, étoiles principales et leurs distances)
+- Machine à remonter le temps (🕰) : la carte du Système solaire à n'importe quelle date de 1957 à 2100, avec curseur, lecture animée et moments clés (Voyager à Neptune, Halley en 1986 et 2061, Apophis en 2029…) ; les sondes apparaissent à leur lancement et suivent leurs survols
+- Agenda du ciel (dans « Ce soir ») : phases de la Lune, saisons, oppositions et élongations des planètes calculées pour l'année qui vient, éclipses jusqu'en 2030, étoiles filantes avec l'éclairement de la Lune au pic, grandes étapes des missions et prochains lancements ; un événement touché règle la carte sur sa date
 - Panneau en trois onglets : « Voyage » (itinéraire, propulsion, temps de trajet), « Affichage » (filtres) et « Objets » (listes du système solaire, des étoiles, du ciel profond et des exoplanètes, avec filtre texte)
 - Filtres de la carte : catégories (étoiles, ciel profond, Voie lactée, planètes, comètes, sondes, orbites…), type d'étoile (O à M), genre d'objet du ciel profond, distance maximale, éclat vu de la Terre, agence spatiale des sondes, étoiles à planètes, niveau de détail des noms ; vues rapides et réglages mémorisés
 - Noms qui se chevauchent masqués automatiquement, en gardant les plus importants
@@ -37,3 +40,6 @@ Application statique : il suffit d'ouvrir `index.html` ou de publier le dépôt 
 - Statuts des missions vérifiés en décembre 2026 (sites NASA, ESA, JAXA, CNSA)
 - En ligne, au moment de l'ouverture d'une fiche : Wikipédia (résumé), Wikidata (CC0) et Spaceflight News API (actualités) ; ces rubriques se masquent hors connexion
 - Sondes sans vecteur Horizons : positions approchées d'après leur trajectoire publiée (NASA, ESA, JAXA, CNSA, ISRO…) ; les sondes en croisière sont marquées « ≈ » dans l'app
+- Constellations : tracés et noms de [d3-celestial](https://github.com/ofrohn/d3-celestial) d'Olaf Frohn (licence BSD-3-Clause), frontières et abréviations de l'Union astronomique internationale
+- Machine à remonter le temps : entre deux étapes connues (lancement, survols, arrivée), la position des sondes est interpolée (approximation) ; les étoiles restent fixes, leur mouvement propre étant invisible à l'échelle de la carte sur un siècle
+- Agenda : éclipses d'après la NASA (F. Espenak), pics des étoiles filantes d'après l'Organisation internationale des météores, lancements à venir via [The Space Devs](https://thespacedevs.com/) (Launch Library 2), en ligne seulement
