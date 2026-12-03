@@ -40,6 +40,7 @@ Application statique : il suffit d'ouvrir `index.html` ou de publier le dépôt 
 - Statuts des missions vérifiés en décembre 2026 (sites NASA, ESA, JAXA, CNSA)
 - En ligne, au moment de l'ouverture d'une fiche : Wikipédia (résumé), Wikidata (CC0) et Spaceflight News API (actualités) ; ces rubriques se masquent hors connexion
 - Sondes sans vecteur Horizons : positions approchées d'après leur trajectoire publiée (NASA, ESA, JAXA, CNSA, ISRO…) ; les sondes en croisière sont marquées « ≈ » dans l'app
+- Nébuleuses : 16 nébuleuses dessinées une à une d'après leur forme photographiée (Orion, Aigle et ses Piliers, Lagune, Trifide, Carène, Tête de Cheval, Anneau, Hélice, Crabe…) avec les couleurs réelles de leurs gaz : rouge de l'hydrogène, vert-bleu de l'oxygène ionisé, bleu de la poussière éclairée
 - Constellations : tracés et noms de [d3-celestial](https://github.com/ofrohn/d3-celestial) d'Olaf Frohn (licence BSD-3-Clause), frontières et abréviations de l'Union astronomique internationale
 - Machine à remonter le temps : entre deux étapes connues (lancement, survols, arrivée), la position des sondes est interpolée (approximation) ; les étoiles restent fixes, leur mouvement propre étant invisible à l'échelle de la carte sur un siècle
 - Agenda : éclipses d'après la NASA (F. Espenak), pics des étoiles filantes d'après l'Organisation internationale des météores, lancements à venir via [The Space Devs](https://thespacedevs.com/) (Launch Library 2), en ligne seulement

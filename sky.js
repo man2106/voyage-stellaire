@@ -377,6 +377,7 @@
       const mat = new THREE.SpriteMaterial({ map: TEX[o.kind] || TEX["autre"], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 });
       o.sprite = new THREE.Sprite(mat);
       o.sprite.material.rotation = hash01(o.ly) * 6.28;
+      o.nebKey = /nébuleuse|rémanent/.test(o.kind) ? (o.app ? o.app.m || o.app.n : (o.name.match(/\b(M\d+)\b/) || [])[1]) : null;
       skyGroup.add(o.sprite);
       o.label = document.createElement("div");
       o.label.className = "lbl sky dso"; o.label.textContent = o.name; o.label.style.display = "none";
@@ -385,6 +386,16 @@
       labelsEl.appendChild(o.label);
     });
     dsoList = list;
+    // textures réalistes des nébuleuses, calculées une à une sans bloquer le démarrage
+    const todo = list.filter(o => /nébuleuse|rémanent/.test(o.kind) && !o.milky);
+    const next = () => {
+      const o = todo.shift();
+      if (!o || !window.Nebulae) return;
+      const t = Nebulae.tex(o.nebKey) || (o.kind === "nébuleuse" ? Nebulae.generic(Math.round(o.ly)) : null);
+      if (t) { o.sprite.material.map = t; o.sprite.material.rotation = 0; o.sprite.material.needsUpdate = true; }
+      if (window.requestIdleCallback) requestIdleCallback(next, { timeout: 500 }); else setTimeout(next, 30);
+    };
+    setTimeout(next, 800);
   }
 
   // ---------- Positions en mode carte ----------
