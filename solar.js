@@ -347,6 +347,17 @@ const PROBES = [];
   };
   const launched = (o) => !(o.vcat === "sondes" && o.launch && Date.parse(o.launch) > simNow());
   const shown = (o) => launched(o) && (window.infoKey === "sol:" + o.n || !!VIEW.cat[o.vcat] && (o.vcat !== "sondes" || agFam(o.ag || "").some(a => VIEW.ag[a])));
+  // trajectoire parcourue par une sonde sélectionnée, de son lancement à la date affichée (étapes reconstituées)
+  function drawTrack(o) {
+    const t0 = o.path[0].t, t1 = Math.max(t0 + DAY, simNow()), pts = [];
+    for (let k = 0; k <= 400; k++) { const t = t0 + (t1 - t0) * k / 400; pts.push(mapPos(pathPos(o, t) || bodyAt(o.path[o.path.length - 1].b, t))); }
+    if (!o.track) {
+      o.track = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9 }));
+      o.track.renderOrder = 5; group.add(o.track);
+    }
+    o.track.geometry.setFromPoints(pts);
+    o.track.visible = true;
+  }
   Solar.agFam = agFam;
   Solar.shown = shown;
   Solar.applyView = () => {
@@ -354,7 +365,17 @@ const PROBES = [];
       const on = shown(o);
       if (o.mesh) o.mesh.visible = on;
       if (o.dot) o.dot.visible = on;
-      if (o.orbit) o.orbit.visible = on && !!VIEW.cat.orbites;
+      const sel = window.infoKey === "sol:" + o.n;
+      if (o.orbit) {
+        // l'objet sélectionné : son orbite (ou sa trajectoire) ressort, même si les orbites sont masquées
+        const m = o.orbit.material;
+        if (m.userData.c === undefined) { m.userData.c = m.color.getHex(); m.userData.op = m.opacity; }
+        m.color.setHex(sel ? 0xffd27a : m.userData.c); m.opacity = sel ? 0.95 : m.userData.op;
+        o.orbit.renderOrder = sel ? 5 : 0;
+        o.orbit.visible = on && (sel || !!VIEW.cat.orbites);
+      }
+      if (o.track) o.track.visible = false;
+      if (sel && on && o.path) drawTrack(o);
       if (!on) o.label.style.display = "none";
     });
     ZONES.forEach(z => { z.visible = !!VIEW.cat.ceintures; });
