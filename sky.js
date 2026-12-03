@@ -94,9 +94,11 @@
     uLog: { value: 1 }, uCockpit: { value: 0 }, uViewer: { value: new THREE.Vector3() },
     uBeta: { value: 0 }, uVel: { value: new THREE.Vector3(1, 0, 0) }, uLim: { value: 9 },
     uPix: { value: Math.min(window.devicePixelRatio || 1, 2) }, uFade: { value: 1 }, uClamp: { value: -99 }, uOffset: { value: new THREE.Vector3() },
+    // filtres de la carte : catalogue affiché, distance max (al), types spectraux (bits O..M), magnitude vue de la Terre
+    uCat: { value: 1 }, uMaxD: { value: 1e12 }, uMask: { value: 127 }, uMagLim: { value: 99 },
   };
   const STAR_VS = `
-    uniform float uLog, uCockpit, uBeta, uLim, uPix, uFade, uClamp;
+    uniform float uLog, uCockpit, uBeta, uLim, uPix, uFade, uClamp, uCat, uMaxD, uMask, uMagLim;
     uniform vec3 uViewer, uVel, uOffset;
     attribute float aMag;
     attribute float aTemp;
@@ -137,13 +139,23 @@
         vec4 mv0 = modelViewMatrix * vec4(p, 1.0);
         app = 0.45 * aMag + 3.0 * log(max(-mv0.z, 0.5)) / log(10.0);
       }
+      float hide = 0.0;
+      if (uCockpit < 0.5) {
+        float dd = length(real);
+        if (dd > 0.0) {
+          float t = aTemp;
+          float k = t >= 30000.0 ? 0.0 : t >= 10000.0 ? 1.0 : t >= 7500.0 ? 2.0 : t >= 6000.0 ? 3.0 : t >= 5200.0 ? 4.0 : t >= 3700.0 ? 5.0 : 6.0;
+          if (uCat < 0.5 || dd > uMaxD || mod(floor(uMask / exp2(k) + 0.001), 2.0) < 0.5) hide = 1.0;
+          if (aMag + 5.0 * log(dd / 32.6156) / log(10.0) > uMagLim) hide = 1.0;
+        }
+      }
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       gl_Position = projectionMatrix * mv;
       app = max(app, uClamp);
       float b = uLim - app;
       vColor = tempColor(aTemp * D);
       vAlpha = clamp(0.2 + b * 0.45, 0.0, 1.0) * uFade;
-      vSize = b <= 0.0 ? 0.0 : clamp(1.4 + b * 1.25, 1.0, 72.0);
+      vSize = (b <= 0.0 || hide > 0.5) ? 0.0 : clamp(1.4 + b * 1.25, 1.0, 72.0);
       gl_PointSize = vSize * uPix;
     }`;
   const STAR_FS = `
@@ -321,8 +333,10 @@
         const m = best.M + 5 * Math.log10(best.ly / 32.6156);
         best.ly = s.d; best.M = m - 5 * Math.log10(s.d / 32.6156); best.name = s.n; best.app = s;
         best.dir = dir; best.ra = s.ra * 15; best.dec = s.dec; // même position que la destination
+        s.vmag = m;
       } else {
         catalog.push({ ra: s.ra * 15, dec: s.dec, ly: s.d, M: spToAbsMag(s.t), bv: spToBV(s.t), name: s.n, app: s });
+        s.vmag = spToAbsMag(s.t) + 5 * Math.log10(s.d / 32.6156);
       }
     });
     const n = catalog.length;
@@ -383,11 +397,33 @@
       o.sprite.position.copy(mapPos(o.real));
       const base = o.milky ? 0 : o.kind === "galaxie" ? 9 : o.kind === "amas globulaire" ? 4 : 5;
       o.sprite.scale.setScalar(logScale ? base * (o.app ? 1.3 : 0.8) : Math.max(base, o.size));
-      o.sprite.visible = !o.milky;
+      o.sprite.visible = !o.milky && dsoShown(o);
       o.sprite.material.opacity = o.app ? 0.9 : 0.55;
       if (o.app) o.app.sprite.userData.baseScale = 0.9;
     });
   }
+
+  // ---------- Filtres d'affichage (voir VIEW dans index.html) ----------
+  function dsoShown(o) {
+    if (o.app) return starShown(STARS.indexOf(o.app));
+    return !!VIEW.cat.ciel && !!VIEW.dso[dsoFam(o.kind)] && o.ly <= VIEW.maxLy;
+  }
+  Sky.dsoShown = dsoShown;
+  Sky.applyView = () => {
+    starUniforms.uCat.value = VIEW.cat.catalogue ? 1 : 0;
+    starUniforms.uMaxD.value = isFinite(VIEW.maxLy) ? VIEW.maxLy : 1e12;
+    starUniforms.uMask.value = "OBAFGKM".split("").reduce((m, c, k) => m + (VIEW.cls.includes(c) ? 1 << k : 0), 0);
+    starUniforms.uMagLim.value = VIEW.mag;
+    if (!Sky.cockpit) dsoList.forEach(o => { o.sprite.visible = !o.milky && dsoShown(o); });
+  };
+  // étoile du catalogue visible avec les filtres actuels (même règle que le shader)
+  Sky.catShown = (c) => {
+    if (c.sun) return true;
+    if (!VIEW.cat.catalogue || c.ly > VIEW.maxLy) return false;
+    const t = bvToTemp(c.bv), k = t >= 30000 ? 0 : t >= 10000 ? 1 : t >= 7500 ? 2 : t >= 6000 ? 3 : t >= 5200 ? 4 : t >= 3700 ? 5 : 6;
+    if (!VIEW.cls.includes("OBAFGKM"[k])) return false;
+    return c.M + 5 * Math.log10(c.ly / 32.6156) <= VIEW.mag;
+  };
 
   // ---------- Aberration (même calcul que le shader) ----------
   const tmpV = new THREE.Vector3();
@@ -591,6 +627,7 @@
     if (routeLine) routeLine.visible = !on;
     systems.forEach(sys => { sys.group.visible = !on; sys.planets.forEach(p => { p.label.style.display = "none"; }); });
     STARS.forEach(s => { s.label.style.display = "none"; });
+    for (const el of labelsEl.children) el.style.visibility = "";
     PROBES.forEach(p => { p.label.style.display = "none"; });
     if (window.Solar && Solar.hideLabels) Solar.hideLabels();
     nearSets.forEach(n => { n.pts.visible = on; });
@@ -753,6 +790,7 @@
     cockpitCam.lookAt(pos.clone().add(dir));
     mwMesh.position.copy(pos);
     mwMesh.scale.setScalar(1e6);
+    mwMesh.visible = true;
     // objets du ciel profond, à leur taille réelle
     const ab = new THREE.Vector3();
     dsoList.forEach(o => {
@@ -832,6 +870,7 @@
     mwMesh.position.copy(camera.position);
     mwMesh.scale.setScalar(camera.far * 0.9);
     mwUniforms.uGain.value = 0.8;
+    mwMesh.visible = !!VIEW.cat.voie;
     if (logScale !== Sky._log) { Sky._log = logScale; starUniforms.uLog.value = logScale ? 1 : 0; layoutMap(); }
     if (tripAnim && !Sky.cockpit && trip) {
       if (!disc.hidden && performance.now() > discTimer) disc.hidden = true;
@@ -846,6 +885,7 @@
     Sky._log = logScale;
     starUniforms.uLog.value = logScale ? 1 : 0;
     layoutMap();
+    Sky.applyView();
     Sky.catalog = catalog; Sky.dsoList = dsoList; Sky.mapPos = mapPos; Sky.bvToTemp = bvToTemp;
     Sky.ready = true;
     window.dispatchEvent(new Event("sky-ready"));

@@ -274,6 +274,30 @@ const PROBES = [];
     const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size, sizeAttenuation: false, transparent: true, opacity: op, depthWrite: false }));
     group.add(pts); return pts;
   }
+  const ZONES = [];
+  // filtres d'affichage : catégorie et agence spatiale
+  const agFam = (ag) => {
+    const out = [];
+    if (/NASA/.test(ag)) out.push("NASA");
+    if (/ESA/.test(ag)) out.push("ESA");
+    if (/CNSA/.test(ag)) out.push("Chine");
+    if (/JAXA/.test(ag)) out.push("Japon");
+    if (/ISRO/.test(ag)) out.push("Inde");
+    return out.length ? out : ["Autres"];
+  };
+  const shown = (o) => window.infoKey === "sol:" + o.n || !!VIEW.cat[o.vcat] && (o.vcat !== "sondes" || agFam(o.ag || "").some(a => VIEW.ag[a]));
+  Solar.agFam = agFam;
+  Solar.shown = shown;
+  Solar.applyView = () => {
+    labelsList.concat(PROBES).forEach(o => {
+      const on = shown(o);
+      if (o.mesh) o.mesh.visible = on;
+      if (o.orbit) o.orbit.visible = on && !!VIEW.cat.orbites;
+      if (!on) o.label.style.display = "none";
+    });
+    ZONES.forEach(z => { z.visible = !!VIEW.cat.ceintures; });
+    renderList();
+  };
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const now = Date.now();
@@ -281,7 +305,8 @@ const PROBES = [];
     computePositions(now);
     // Soleil (petite boule lumineuse au centre en vue rapprochée)
     PLANETS_EL.forEach(o => {
-      drawOrbit(o, o.n === "Terre" ? 0x7ee0b0 : 0x6f7fb8, o.n === "Terre" ? 0.6 : 0.35);
+      o.vcat = "planetes";
+      o.orbit = drawOrbit(o, o.n === "Terre" ? 0x7ee0b0 : 0x6f7fb8, o.n === "Terre" ? 0.6 : 0.35);
       const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: o.c }));
       m.scale.setScalar({ Jupiter: 0.07, Saturne: 0.06, Uranus: 0.045, Neptune: 0.045 }[o.n] || 0.032);
       if (o.ring) { const r = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.4, 40), new THREE.MeshBasicMaterial({ color: 0xd9c49a, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })); r.rotation.x = 1.2; m.add(r); }
@@ -290,75 +315,66 @@ const PROBES = [];
       labelsList.push(o);
     });
     // la Lune, à côté de la Terre
-    const moon = { n: "Lune", label: addLabel("Lune", "plbl"), mesh: glowSprite(0xdddddd, 0.035) };
+    const moon = { n: "Lune", vcat: "planetes", label: addLabel("Lune", "plbl"), mesh: glowSprite(0xdddddd, 0.035) };
     moon.posFn = () => bodies["Terre"].clone().add(new THREE.Vector3(0.0026, 0, 0));
     labelsList.push(moon);
     SMALL.forEach(o => {
-      drawOrbit(o, o.kind === "comète" ? 0x7fc8e8 : 0xa08a7a, o.kind === "comète" ? 0.3 : 0.25);
+      o.vcat = o.kind === "comète" ? "cometes" : "naines";
+      o.orbit = drawOrbit(o, o.kind === "comète" ? 0x7fc8e8 : 0xa08a7a, o.kind === "comète" ? 0.3 : 0.25);
       o.mesh = glowSprite(o.c, o.kind === "comète" ? 0.07 : 0.06);
       o.label = addLabel(o.n, "plbl small");
       labelsList.push(o);
     });
     INTERSTELLAR.forEach(o => {
+      o.vcat = "interstellaires";
       o.mesh = glowSprite(0xffb0e0, 0.07);
       // trajectoire des dix dernières années (quasi rectiligne à cette échelle)
       const past = ecl2scene(o.hz.r.map((x, k) => x - o.hz.v[k] * 3652));
       const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([mapPos(past), mapPos(o.pos)]),
         new THREE.LineDashedMaterial({ color: 0xffb0e0, dashSize: 0.04, gapSize: 0.04, transparent: true, opacity: 0.5 }));
-      l.computeLineDistances(); group.add(l);
+      l.computeLineDistances(); group.add(l); o.orbit = l;
       o.label = addLabel(o.n, "plbl small isl");
       labelsList.push(o);
     });
     // ceinture d'astéroïdes, ceinture de Kuiper, nuage d'Oort
     const randOrbit = (a0, a1, emax, imax) => () => ({ a: a0 + rnd() * (a1 - a0), e: rnd() * emax, i: rnd() * imax, O: rnd() * 360, w: rnd() * 360 });
     const belt = randOrbit(2.1, 3.3, 0.15, 15), kuiper = randOrbit(39, 48, 0.2, 20);
-    particles(1400, () => ecl2scene(orbitPoint(belt(), rnd() * 6.283)), 0xa89c8c, 1.4, 0.55);
-    particles(1400, () => ecl2scene(orbitPoint(kuiper(), rnd() * 6.283)), 0x8aa0c8, 1.4, 0.45);
-    particles(2000, () => {
+    ZONES.push(particles(1400, () => ecl2scene(orbitPoint(belt(), rnd() * 6.283)), 0xa89c8c, 1.4, 0.55));
+    ZONES.push(particles(1400, () => ecl2scene(orbitPoint(kuiper(), rnd() * 6.283)), 0x8aa0c8, 1.4, 0.45));
+    ZONES.push(particles(2000, () => {
       const u = rnd() * 2 - 1, th = rnd() * 6.283, r = 2000 * Math.pow(50, rnd()), s = Math.sqrt(1 - u * u);
       return new THREE.Vector3(r * s * Math.cos(th), r * u, r * s * Math.sin(th));
-    }, 0x7f9fd8, 1.2, 0.25);
+    }, 0x7f9fd8, 1.2, 0.25));
     // héliopause : la frontière du vent solaire, franchie par les Voyager vers 120 ua
     const hp = [];
     for (let k = 0; k <= 128; k++) { const t = k / 128 * 6.283; hp.push(mapPos(ecl2scene([Math.cos(t) * 120, Math.sin(t) * 120, 0]))); }
-    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(hp), new THREE.LineDashedMaterial({ color: 0x9ff0c8, transparent: true, opacity: 0.25 })));
+    const hpl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(hp), new THREE.LineDashedMaterial({ color: 0x9ff0c8, transparent: true, opacity: 0.25 }));
+    group.add(hpl); ZONES.push(hpl);
     const zoneLbl = [
       { n: "Ceinture d'astéroïdes", p: ecl2scene([2.7, 0.6, 0]) },
       { n: "Ceinture de Kuiper", p: ecl2scene([-44, 8, 0]) },
       { n: "Héliopause", p: ecl2scene([0, -120, 0]) },
       { n: "Nuage d'Oort", p: ecl2scene([9000, 9000, 6000]) },
     ];
-    zoneLbl.forEach(z => { z.label = addLabel(z.n, "plbl zone"); z.posFn = () => z.p; labelsList.push(z); });
+    zoneLbl.forEach(z => { z.vcat = "ceintures"; z.label = addLabel(z.n, "plbl zone"); z.posFn = () => z.p; labelsList.push(z); });
     // sondes
     SONDES.forEach(s => {
       s.mesh = glowSprite(0x9ff0c8, s.deep ? 0.12 : 0.05);
       s.label = addLabel(s.n, "probelbl");
-      if (s.mode === "hz" && !s.deep) drawOrbit(s, 0x9ff0c8, 0.12); // orbite actuelle autour du Soleil
+      s.vcat = "sondes";
+      if (s.mode === "hz" && !s.deep) s.orbit = drawOrbit(s, 0x9ff0c8, 0.12); // orbite actuelle autour du Soleil
       if (s.deep) {
         s.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), mapPos(s.pos)]),
           new THREE.LineDashedMaterial({ color: 0x9ff0c8, dashSize: 0.06, gapSize: 0.05, transparent: true, opacity: 0.5 }));
-        s.line.computeLineDistances(); group.add(s.line);
+        s.line.computeLineDistances(); group.add(s.line); s.orbit = s.line;
       }
       PROBES.push(s);
     });
     renderList();
   }
 
-  function renderList() {
-    const groups = {};
-    SONDES.forEach(s => { (groups[s.grp] = groups[s.grp] || []).push(s); });
-    let html = "";
-    for (const g in groups) {
-      html += `<div class="pgroup">${g}</div>`;
-      html += groups[g].map(s => `<div class="prow" data-key="sol:${s.n}"><span class="pn">${s.n}<small>${s.note}</small></span>
-        <span class="pd">${s.approx ? "≈ " : ""}${fmtDist(s.fromEarth)}<br><small>signal ${fmtSignal(s.fromEarth)}</small></span></div>`).join("");
-    }
-    html += `<div class="pgroup">Planètes naines, comètes et visiteurs</div>`;
-    html += SMALL.concat(INTERSTELLAR).map(o => `<div class="prow" data-key="sol:${o.n}"><span class="pn body">${o.n}<small>${o.kind}${o.note ? " · " + o.note : ""}</small></span>
-      <span class="pd">${fmtNum(o.pos.length(), 1)} ua<br><small>du Soleil</small></span></div>`).join("");
-    document.getElementById("probeList").innerHTML = html;
-    document.getElementById("pbCount").textContent = `${SONDES.length} sondes`;
-  }
+  // la liste des objets est affichée dans l'onglet « Objets » du panneau (view.js)
+  function renderList() { if (window.View && View.refresh) View.refresh(); }
   function fmtDist(au) {
     const km = au * AU_KM;
     if (km < 2e6) return fmtNum(km / 1000, 0) + " 000 km".replace(/^ /, "");
@@ -374,17 +390,16 @@ const PROBES = [];
     const dist = camera.position.distanceTo(sun.pos);
     const near = dist < 14 && !(window.Sky && Sky.cockpit);
     group.visible = near;
-    const box = document.getElementById("probeBox");
-    if (box.hidden !== !near) box.hidden = !near;
+    if (Solar.near !== near) { Solar.near = near; window.dispatchEvent(new CustomEvent("solar-view", { detail: near })); }
     labelsList.forEach(o => {
       const p = o.posFn ? o.posFn() : o.pos;
       const mp = mapPos(p);
       if (o.mesh) o.mesh.position.copy(mp);
-      if (!near) { o.label.style.display = "none"; return; }
+      if (!near || !shown(o) || VIEW.labels === "aucun") { o.label.style.display = "none"; return; }
       tmp.copy(mp).add(group.position).project(camera);
-      // les étiquettes des petits corps n'apparaissent qu'en vue rapprochée
+      // les étiquettes des petits corps n'apparaissent qu'en vue rapprochée (ou toutes si on le demande)
       const small = o.label.classList.contains("small") || o.label.classList.contains("zone");
-      if (tmp.z > 1 || (small && dist > 7)) { o.label.style.display = "none"; return; }
+      if (tmp.z > 1 || (small && (VIEW.labels === "essentiels" ? dist > 4.5 : dist > 9))) { o.label.style.display = "none"; return; }
       o.label.style.display = "block";
       o.label.style.left = ((tmp.x + 1) / 2 * innerWidth) + "px";
       o.label.style.top = ((1 - tmp.y) / 2 * innerHeight) + "px";
@@ -393,7 +408,7 @@ const PROBES = [];
       const mp = mapPos(s.pos);
       s.mesh.position.copy(mp);
       // seules les sondes lointaines ont une étiquette permanente, les autres en vue très rapprochée
-      if (!near || (s.mode !== "deep" && dist > 3.2)) { s.label.style.display = "none"; return; }
+      if (!near || !shown(s) || VIEW.labels === "aucun" || (!s.deep && dist > (VIEW.labels === "tous" ? 4.5 : 2.6))) { s.label.style.display = "none"; return; }
       tmp.copy(mp).add(group.position).project(camera);
       if (tmp.z > 1) { s.label.style.display = "none"; return; }
       s.label.style.display = "block";
@@ -403,16 +418,11 @@ const PROBES = [];
     });
   };
   document.getElementById("btnProbes").onclick = () => { stopTrip(); viewSystem(0, 6.5); };
-  document.getElementById("pbToggle").onclick = (e) => {
-    const box = document.getElementById("probeBox"); box.classList.toggle("min");
-    e.currentTarget.setAttribute("aria-expanded", !box.classList.contains("min"));
-  };
-  if (innerWidth <= 640) document.getElementById("probeBox").classList.add("min");
 
   // ---------- Pour la vue cockpit : positions en années-lumière ----------
   Solar.hideLabels = () => { labelsList.forEach(o => { o.label.style.display = "none"; }); PROBES.forEach(o => { o.label.style.display = "none"; }); };
   // ---------- Pour les fiches d'information ----------
-  const MOON = { n: "Lune", kind: "satellite naturel", wiki: "Lune", en: "Moon", note: "Le seul astre, après la Terre, où des humains ont marché (1969-1972).", hzId: "301" };
+  const MOON = { n: "Lune", vcat: "planetes", kind: "satellite naturel", wiki: "Lune", en: "Moon", note: "Le seul astre, après la Terre, où des humains ont marché (1969-1972).", hzId: "301" };
   Solar.objects = () => {
     MOON.pos = bodies["Terre"].clone().add(new THREE.Vector3(0.00257, 0, 0)); MOON.fromEarth = 0.00257;
     const out = [];

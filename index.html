@@ -260,6 +260,91 @@
     body.info-open #panel { display: none; }
   }
   @media (min-width: 641px) { body.cockpit #info { top: 70px; bottom: 150px; } }
+
+  /* panneau de gauche : onglets */
+  #panel { top: calc(60px + env(safe-area-inset-top)); bottom: calc(16px + env(safe-area-inset-bottom)); max-height: none; padding: 0; overflow: hidden;
+    display: flex; flex-direction: column; box-shadow: 0 16px 50px rgba(0,0,0,0.35); }
+  #panel > .body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; overscroll-behavior: contain; }
+  @media (min-width: 641px) { #panel.min { bottom: auto; } }
+  #panel.min > .body { display: none; }
+  .ptabs { display: flex; gap: 4px; padding: 8px 8px 0; border-bottom: 1px solid var(--panel-border); flex: 0 0 auto; }
+  .ptab { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; color: var(--muted); padding: 8px 4px 9px; font-size: 13px; cursor: pointer;
+    white-space: nowrap; position: relative; font-weight: 550; }
+  .ptab:hover { color: var(--text); }
+  .ptab.on { color: var(--text); border-bottom-color: var(--accent-2); }
+  .fbadge { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; border-radius: 8px; background: var(--accent-2); color: #1a1405; font-size: 10px;
+    font-weight: 700; margin-left: 5px; padding: 0 4px; vertical-align: 1px; }
+  .fbadge[hidden] { display: none; }
+  #panel .collapse { display: block; position: static; flex: 0 0 auto; background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 0 6px 4px; }
+  .pane[hidden] { display: none; }
+  .pane h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); opacity: 0.8; }
+  .pane h2 b { float: right; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--accent-2); }
+  #paneTrip > .row:first-child { margin-top: 10px; }
+  .gobar { position: sticky; bottom: -16px; margin: 12px -16px -16px; padding: 10px 16px 16px; background: linear-gradient(180deg, rgba(14,17,34,0), rgba(14,17,34,0.96) 30%); }
+  .gobar .go { margin-top: 0; }
+  .card .cact { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .mini { flex: 1; padding: 7px 8px; border-radius: 9px; cursor: pointer; font-size: 12.5px; background: rgba(127,178,255,0.1); border: 1px solid rgba(127,178,255,0.35); color: var(--accent); white-space: nowrap; }
+  .mini:hover { background: rgba(127,178,255,0.2); }
+  .pldet { margin-top: 8px; font-size: 12.5px; }
+  .pldet summary { cursor: pointer; color: var(--good); list-style: none; }
+  .pldet summary::-webkit-details-marker { display: none; }
+  .pldet summary::after { content: " ▸"; color: var(--muted); }
+  .pldet[open] summary::after { content: " ▾"; }
+  .pldet .hzt { color: var(--good); }
+  .stats .stat .v { font-size: 16px; }
+  /* onglet Affichage */
+  .vgroup { padding: 10px 0 4px; border-bottom: 1px solid rgba(140,160,255,0.08); }
+  .vgroup:last-of-type { border-bottom: none; }
+  .vgroup h2 { margin: 2px 0 8px !important; }
+  .chips, .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pane .chip { font-size: 12.5px; padding: 6px 10px; backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255,255,255,0.04); color: var(--muted); }
+  .pane .chip.on { background: rgba(127,178,255,0.14); color: var(--text); border-color: rgba(127,178,255,0.6); }
+  .pane .chips.small .chip { font-size: 11.5px; padding: 4px 9px; }
+  .seg { flex-wrap: nowrap; gap: 0; border: 1px solid var(--panel-border); border-radius: 10px; overflow: hidden; }
+  .seg .chip { flex: 1; border: none; border-radius: 0; border-right: 1px solid var(--panel-border); padding: 7px 4px; text-align: center; white-space: nowrap; }
+  .seg .chip:last-child { border-right: none; }
+  .pane .seg .chip.on { background: rgba(127,178,255,0.2); color: var(--text); }
+  .cdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; box-shadow: 0 0 6px currentColor; }
+  .chips.cls .chip:not(.on) .cdot { opacity: 0.25; }
+  .chips.cls .cname { color: var(--muted); font-size: 11px; }
+  .trow { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: none; padding: 6px 2px; cursor: pointer; text-align: left; color: var(--muted); border-radius: 8px; }
+  .trow:hover { background: rgba(255,255,255,0.03); }
+  .trow .sw { flex: 0 0 auto; width: 30px; height: 17px; border-radius: 9px; background: rgba(255,255,255,0.1); position: relative; transition: background 0.15s; }
+  .trow .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: #8890b0; transition: left 0.15s, background 0.15s; }
+  .trow.on .sw { background: color-mix(in srgb, var(--c) 45%, transparent); }
+  .trow.on .sw::after { left: 15px; background: var(--c); box-shadow: 0 0 6px var(--c); }
+  .trow .tl { flex: 1; min-width: 0; font-size: 13.5px; }
+  .trow.on .tl { color: var(--text); }
+  .trow .tl small { display: block; font-size: 11px; color: var(--muted); }
+  .trow .tc { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .vnote { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }
+  #vDist { margin: 2px 0 8px; }
+  .vsum { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0 4px; font-size: 12.5px; color: var(--accent-2); }
+  @media (prefers-reduced-motion: reduce) { .trow .sw, .trow .sw::after { transition: none; } }
+  /* onglet Objets */
+  .osearch { margin: 10px 0 8px; }
+  .osearch input { width: 100%; }
+  .scope { margin-bottom: 6px; }
+  .scope .chip { font-size: 11.5px !important; }
+  .ocount { font-size: 11px; color: var(--muted); margin: 6px 0 2px; }
+  #oList .pgroup span { float: right; letter-spacing: 0; }
+  .orow { display: flex; align-items: center; gap: 9px; width: 100%; background: none; border: none; border-top: 1px solid rgba(255,255,255,0.05); padding: 6px 4px;
+    text-align: left; cursor: pointer; color: var(--text); font-size: 13px; border-radius: 6px; }
+  .orow:hover, .orow:focus-visible { background: rgba(127,178,255,0.1); outline: none; }
+  .orow .odot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+  .orow .on { flex: 1; min-width: 0; }
+  .orow .on small { display: block; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .orow .od { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+  .orow .od small { display: block; font-size: 10.5px; }
+  .more { width: 100%; margin-top: 8px; }
+  @media (max-width: 640px) {
+    #panel { top: auto; height: 50vh; max-height: none; bottom: calc(8px + env(safe-area-inset-bottom)); }
+    #panel.min { height: auto; }
+    #panel > .body { padding: 2px 14px 14px; }
+    .ptab { font-size: 12.5px; padding: 7px 2px 8px; }
+    .gobar { bottom: -14px; margin: 10px -14px -14px; padding: 8px 14px 14px; }
+    .chips.cls .cname { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -270,10 +355,8 @@
   <h1>Voyage <span>stellaire</span></h1>
   <div class="tools">
     <button class="chip" id="btnSearch" title="Chercher un astre, une comète, une sonde… (touche /)" aria-label="Chercher">🔍<span class="lbltxt"> Chercher</span></button>
-    <button class="chip on" id="btnScale" title="Échelle compressée pour voir les étoiles lointaines">Échelle log</button>
-    <button class="chip" id="btnProbes" title="Système solaire, sondes et comètes">Sondes</button>
+    <button class="chip" id="btnProbes" title="Système solaire, sondes et comètes">☀︎<span class="lbltxt"> Système solaire</span></button>
     <button class="chip on" id="btnQuality" title="Qualité d'image">HD</button>
-    <button class="chip" id="btnGrid">Grille</button>
   </div>
 </header>
 
@@ -300,31 +383,43 @@
 </div>
 
 <div id="panel">
-  <button class="collapse" id="btnCollapse" aria-label="Réduire">▾</button>
-  <h2>Itinéraire</h2>
+  <div class="ptabs" role="tablist">
+    <button class="ptab on" data-tab="trip" role="tab" aria-selected="true">🚀 Voyage</button>
+    <button class="ptab" data-tab="view" role="tab" aria-selected="false">🎛️ Affichage<span class="fbadge" id="fBadge" hidden></span></button>
+    <button class="ptab" data-tab="list" role="tab" aria-selected="false">☰ Objets</button>
+    <button class="collapse" id="btnCollapse" aria-label="Réduire le panneau" title="Réduire">▾</button>
+  </div>
   <div class="body">
-    <div class="row">
-      <div class="field"><label for="selOrigin">Départ</label><select id="selOrigin"></select></div>
-      <button class="swap" id="btnSwap" title="Inverser">⇄</button>
-      <div class="field"><label for="selDest">Destination</label><select id="selDest"></select></div>
-    </div>
-
-    <div id="destCard"></div>
-
-    <h2>Propulsion</h2>
-    <select id="selSpeed"></select>
-    <div id="customSpeed" style="display:none; margin-top:8px">
-      <input type="range" id="rngSpeed" min="0" max="1000" value="500">
-    </div>
-    <div class="speed-note" id="speedNote"></div>
-
-    <h2>Le voyage</h2>
-    <div class="stats" id="stats"></div>
-
-    <button class="go" id="btnGo">Lancer le voyage</button>
+    <section class="pane" id="paneTrip">
+      <div class="row">
+        <div class="field"><label for="selOrigin">Départ</label><select id="selOrigin"></select></div>
+        <button class="swap" id="btnSwap" title="Inverser">⇄</button>
+        <div class="field"><label for="selDest">Destination</label><select id="selDest"></select></div>
+      </div>
+      <div id="destCard"></div>
+      <h2>Propulsion</h2>
+      <select id="selSpeed"></select>
+      <div id="customSpeed" style="display:none; margin-top:8px">
+        <input type="range" id="rngSpeed" min="0" max="1000" value="500">
+      </div>
+      <div class="speed-note" id="speedNote"></div>
+      <h2>Le voyage</h2>
+      <div class="stats" id="stats"></div>
+      <div class="gobar"><button class="go" id="btnGo">Lancer le voyage</button></div>
+    </section>
+    <section class="pane" id="paneView" hidden>
+      <div class="vgroup">
+        <h2>Carte</h2>
+        <div class="seg">
+          <button class="chip on" id="btnScale" title="Échelle compressée pour voir à la fois les étoiles proches et lointaines">Échelle log</button>
+          <button class="chip" id="btnGrid" title="Cercles de distance autour du Soleil">Grille</button>
+        </div>
+      </div>
+      <div id="viewBody"></div>
+    </section>
+    <section class="pane" id="paneList" hidden></section>
   </div>
 </div>
-
 <div id="cockpit" aria-hidden="true">
   <svg class="frame" viewBox="0 0 1000 1000" preserveAspectRatio="none">
     <defs>
@@ -376,14 +471,7 @@
   <div class="dd" id="discDesc"></div>
 </div>
 <div id="loading">Chargement du catalogue d'étoiles…</div>
-<div id="probeBox" hidden>
-  <button class="pbtoggle" id="pbToggle" aria-expanded="true">
-    <h3>Système solaire aujourd'hui</h3><span id="pbCount"></span>
-  </button>
-  <div id="probeList"></div>
-  <p class="pnote">Planètes, planètes naines et comètes à leur position calculée pour aujourd'hui. Les sondes en route ont une position approximative (≈). Distances depuis la Terre.</p>
-</div>
-<div id="hint">Glisse pour tourner, pince ou molette pour zoomer. Touche une étoile pour en faire ta destination et ouvrir sa fiche ; 🔍 pour chercher n'importe quel astre.</div>
+<div id="hint">Glisse pour tourner, pince ou molette pour zoomer. Touche un astre pour ouvrir sa fiche. L'onglet « Affichage » filtre ce qui est montré.</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -653,6 +741,40 @@ function realPos(s) {
   return new THREE.Vector3(s.d * Math.cos(dd) * Math.cos(a), s.d * Math.sin(dd), -s.d * Math.cos(dd) * Math.sin(a));
 }
 let logScale = true;
+
+// ---------- Filtres d'affichage (réglés dans l'onglet « Affichage », voir view.js) ----------
+const VIEW_DEFAULT = {
+  cat: { proches: 1, catalogue: 1, ciel: 1, voie: 1, planetes: 1, naines: 1, cometes: 1, interstellaires: 1, sondes: 1, orbites: 1, ceintures: 1 },
+  cls: "OBAFGKM", dso: { galaxie: 1, nebuleuse: 1, amas: 1 }, ag: { NASA: 1, ESA: 1, Chine: 1, Japon: 1, Inde: 1, Autres: 1 },
+  maxLy: Infinity, mag: 99, planetsOnly: false, labels: "essentiels",
+};
+let VIEW = JSON.parse(JSON.stringify(VIEW_DEFAULT)); VIEW.maxLy = Infinity;
+try {
+  const saved = JSON.parse(localStorage.getItem("vs-view") || "null");
+  if (saved) { for (const k in saved) if (k in VIEW) VIEW[k] = typeof VIEW[k] === "object" ? Object.assign(VIEW[k], saved[k]) : saved[k]; if (saved.maxLy == null) VIEW.maxLy = Infinity; }
+} catch (e) {}
+function dsoFam(k) { return /amas/.test(k) ? "amas" : /nébuleuse|rémanent/.test(k) ? "nebuleuse" : "galaxie"; }
+// une étoile (ou destination du ciel profond) de l'app est-elle montrée ?
+function starShown(i) {
+  if (i === origin || i === dest || i === 0 || window.infoKey === "star:" + i) return true;
+  const s = STARS[i];
+  if (s.d > VIEW.maxLy) return false;
+  if (s.k) return !!VIEW.cat.ciel && !!VIEW.dso[dsoFam(s.k)];
+  if (!VIEW.cat.proches || !VIEW.cls.includes(s.t[0])) return false;
+  if (VIEW.planetsOnly && !PLANETS[s.n]) return false;
+  if (s.vmag != null && s.vmag > VIEW.mag) return false;
+  return true;
+}
+// étoiles dont le nom reste affiché en mode « étiquettes essentielles »
+function starKeyLabel(i) {
+  const s = STARS[i];
+  return i === origin || i === dest || i === 0 || !!PLANETS[s.n] || !!s.k || (s.vmag != null ? s.vmag < 1.6 : /^[OBA]|I/.test(s.t));
+}
+function labelShown(i) {
+  if (i === origin || i === dest) return true;
+  return VIEW.labels === "tous" || (VIEW.labels === "essentiels" && starKeyLabel(i));
+}
+
 function mapRadius(d) { return logScale ? 14 * Math.log2(1 + d) : d; }
 function scenePos(real) {
   const d = real.length();
@@ -841,7 +963,7 @@ document.getElementById("btnGrid").onclick = (e) => {
 };
 document.getElementById("btnCollapse").onclick = (e) => {
   const p = document.getElementById("panel"); p.classList.toggle("min");
-  e.target.textContent = p.classList.contains("min") ? "▴" : "▾";
+  e.target.textContent = p.classList.contains("min") ? (innerWidth <= 640 ? "▴" : "▸") : "▾";
 };
 
 function distance(a, b) { return STARS[a].real.distanceTo(STARS[b].real); }
@@ -853,16 +975,21 @@ function update(refocus) {
   const trip = computeTrip(dist, prof);
   const hex = "#" + B.color.toString(16).padStart(6, "0");
 
+  const pl = PLANETS[B.n];
   document.getElementById("destCard").innerHTML = `
     <div class="card">
       <div class="name"><span class="dot" style="background:${hex};color:${hex}"></span>${B.n}</div>
       <div class="meta">${B.k ? B.k[0].toUpperCase() + B.k.slice(1) : typeName(B.t)} · à ${fmtLy(B.d)} al du Soleil</div>
       <div class="desc">${B.desc}</div>
-      ${B.p ? `<div class="planets">🪐 ${B.p}</div>` : ""}
-      ${planetTable(B)}
+      ${pl ? `<details class="pldet"><summary>🪐 ${pl.length} planète${pl.length > 1 ? "s" : ""} connue${pl.length > 1 ? "s" : ""}${pl.some(p => p.hz) ? ` · <span class="hzt">${pl.filter(p => p.hz).length} en zone habitable</span>` : ""}</summary>${planetTable(B)}</details>` : ""}
+      <div class="cact">
+        <button class="mini" id="btnDestInfo">ⓘ Fiche complète</button>
+        ${pl ? `<button class="mini" id="btnSystem">🪐 Système en 3D</button>` : ""}
+      </div>
     </div>`;
   const bs = document.getElementById("btnSystem");
   if (bs) bs.onclick = () => viewSystem(dest);
+  document.getElementById("btnDestInfo").onclick = () => { if (window.Info) Info.open("star:" + dest); };
 
   const sp = SPEEDS.find(s => s.id === selSpeed.value);
   let note = sp.note || "";
@@ -912,8 +1039,7 @@ function planetTable(s) {
     return `<tr><td><span class="pdot" style="background:${hex}"></span>${p.n}${p.cand ? '<span class="cand">candidate</span>' : ""}${p.hz ? '<span class="hz">zone habitable</span>' : ""}<div class="pk">${kind.n}</div></td>
       <td class="num">${fmtNum(p.a, p.a < 0.1 ? 3 : 2)} ua</td><td class="num">${fmtPeriod(p.per)}</td><td class="num">${fmtMass(p)}</td></tr>`;
   }).join("");
-  return `<table class="ptable"><thead><tr><th>Planète</th><th class="num">Orbite</th><th class="num">Année</th><th class="num">${list.some(p => p.r) ? "Taille" : "Masse"}<br>(Terre = 1)</th></tr></thead><tbody>${rows}</tbody></table>
-    <button class="sysbtn" id="btnSystem">Voir le système en 3D</button>`;
+  return `<table class="ptable"><thead><tr><th>Planète</th><th class="num">Orbite</th><th class="num">Année</th><th class="num">${list.some(p => p.r) ? "Taille" : "Masse"}<br>(Terre = 1)</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 // rayon d'orbite à l'écran : échelle log pour que 0,01 ua et 30 ua restent lisibles
 // systèmes compacts : proportions réelles ; systèmes étendus : échelle log
@@ -1106,6 +1232,7 @@ renderer.domElement.addEventListener("pointerup", e => {
   // choisir l'étoile la plus proche du point touché, à l'écran
   let best = -1, bestD = 28;
   STARS.forEach((s, i) => {
+    if (!starShown(i)) return;
     const p = s.pos.clone().project(camera);
     if (p.z > 1) return;
     const x = (p.x + 1) / 2 * innerWidth, y = (1 - p.y) / 2 * innerHeight;
@@ -1121,7 +1248,7 @@ function placeLabels() {
   const camDist = camera.position.distanceTo(controls.target);
   STARS.forEach((s, i) => {
     const p = s.pos.clone().project(camera);
-    const vis = p.z < 1 && p.x > -1.1 && p.x < 1.1 && p.y > -1.1 && p.y < 1.1;
+    const vis = p.z < 1 && p.x > -1.1 && p.x < 1.1 && p.y > -1.1 && p.y < 1.1 && starShown(i) && labelShown(i);
     if (!vis) { s.label.style.display = "none"; return; }
     s.label.style.display = "block";
     s.label.style.left = ((p.x + 1) / 2 * w) + "px";
@@ -1130,6 +1257,25 @@ function placeLabels() {
     const far = camera.position.distanceTo(s.pos) > camDist * 1.6;
     s.label.classList.toggle("dim", far && i !== origin && i !== dest);
   });
+}
+// étiquettes qui se chevauchent : on garde les plus importantes (départ, destination, planètes, étoiles connues)
+const lblBoxes = [];
+function declutterLabels() {
+  const items = [];
+  for (const el of labelsEl.children) {
+    if (el.style.display !== "block") continue;
+    const c = el.classList;
+    const rank = c.contains("sel") || c.contains("origin") ? 0 : c.contains("zone") ? 5 : c.contains("small") ? 4 : c.contains("dim") ? 3 : c.contains("plbl") ? 1 : 2;
+    const w = el.textContent.length * (rank === 0 ? 7 : 5.8) + 4, x = parseFloat(el.style.left) + 8, y = parseFloat(el.style.top);
+    items.push({ el, rank, x0: x, x1: x + w, y0: y - 6, y1: y + 6 });
+  }
+  items.sort((a, b) => a.rank - b.rank);
+  lblBoxes.length = 0;
+  for (const it of items) {
+    const hit = it.rank > 0 && lblBoxes.some(b => it.x0 < b.x1 && it.x1 > b.x0 && it.y0 < b.y1 && it.y1 > b.y0);
+    it.el.style.visibility = hit ? "hidden" : "";
+    if (!hit) lblBoxes.push(it);
+  }
 }
 function loop(now) {
   requestAnimationFrame(loop);
@@ -1144,6 +1290,8 @@ function loop(now) {
   // pulsation douce des étoiles sélectionnées
   STARS.forEach((s, i) => {
     const b = s.sprite.userData.baseScale;
+    s.sprite.visible = starShown(i);
+    s.stem.visible = gridVisible && s.sprite.visible;
     const close = (systems.has(i) || i === 0) && camera.position.distanceTo(s.pos) < 14;
     s.sprite.scale.setScalar(close ? 0.3 : i === dest || i === origin ? b * (1.35 + 0.12 * Math.sin(now / 300)) : b);
     s.sprite.material.opacity = systemView !== null && i !== systemView && camera.position.distanceTo(s.pos) < 8 ? 0.2 : 1;
@@ -1154,6 +1302,7 @@ function loop(now) {
   if (window.Sky && Sky.ready) Sky.mapFrame(now);
   if (window.Sky && Sky.render) Sky.render(camera); else renderer.render(scene, camera);
   placeLabels();
+  declutterLabels();
 }
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -1167,5 +1316,6 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="solar.js"></script>
 <script src="sky.js"></script>
 <script src="info.js"></script>
+<script src="view.js"></script>
 </body>
 </html>

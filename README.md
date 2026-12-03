@@ -10,6 +10,9 @@ Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 - Le voyage vécu depuis le cockpit du vaisseau : tableau de bord (vitesse, distance restante, temps sur Terre et à bord), planètes, sondes et comètes croisées au départ, planètes du système d'arrivée, regard libre et zoom
 - Rendu haute qualité : halo lumineux (bloom), aigrettes de diffraction, textures détaillées ; bouton « HD » pour le couper (coupé automatiquement si l'appareil peine)
 - Choix du départ et de la destination, sur la carte ou dans les listes
+- Panneau en trois onglets : « Voyage » (itinéraire, propulsion, temps de trajet), « Affichage » (filtres) et « Objets » (listes du système solaire, des étoiles, du ciel profond et des exoplanètes, avec filtre texte)
+- Filtres de la carte : catégories (étoiles, ciel profond, Voie lactée, planètes, comètes, sondes, orbites…), type d'étoile (O à M), genre d'objet du ciel profond, distance maximale, éclat vu de la Terre, agence spatiale des sondes, étoiles à planètes, niveau de détail des noms ; vues rapides et réglages mémorisés
+- Noms qui se chevauchent masqués automatiquement, en gardant les plus importants
 - Recherche (🔍 ou touche « / ») parmi plus de 4 400 objets : étoiles, exoplanètes, planètes, lunes, comètes, astéroïdes, sondes, nébuleuses, galaxies
 - Fiche détaillée pour tout astre cliqué (carte, cockpit, listes) : chiffres clés, position du jour, distance à la Terre, délai radio, statut vérifié des missions, résumé Wikipédia, données Wikidata, dernières actualités spatiales, et liens pour approfondir (NASA, ESA, JPL, SIMBAD, NED, exoplanet.eu…)
 - Propulsions : Voyager 1, sonde Parker, Breakthrough Starshot, fractions de la vitesse de la lumière, fusée à 1 g, vitesse personnalisée

@@ -99,8 +99,8 @@
     const el = e.target.closest("[data-key]");
     if (el) Info.open(el.dataset.key);
   });
-  document.getElementById("probeList").addEventListener("click", e => {
-    const el = e.target.closest("[data-key]");
+  document.getElementById("paneList").addEventListener("click", e => {
+    const el = e.target.closest(".orow[data-key]");
     if (el) Info.open(el.dataset.key, true);
   });
   // clic sur la carte : étoile de l'app (gérée aussi comme destination), sinon étoile du catalogue ou objet du ciel profond
@@ -112,10 +112,10 @@
     const v = new THREE.Vector3();
     const near = (p, max) => { v.copy(p).project(camera); if (v.z > 1) return Infinity; const d = Math.hypot((v.x + 1) / 2 * innerWidth - e.clientX, (1 - v.y) / 2 * innerHeight - e.clientY); return d < max ? d : Infinity; };
     let best = null, bestD = Infinity;
-    STARS.forEach((s, i) => { const d = near(s.pos, 28); if (d < bestD) { bestD = d; best = "star:" + i; } });
+    STARS.forEach((s, i) => { if (!starShown(i)) return; const d = near(s.pos, 28); if (d < bestD) { bestD = d; best = "star:" + i; } });
     if (!best && window.Sky && Sky.ready) {
       Sky.dsoList.forEach((o, i) => { if (o.milky || o.app || !o.sprite.visible) return; const d = near(o.sprite.position, 22); if (d < bestD) { bestD = d; best = "dso:" + i; } });
-      Sky.catalog.forEach((c, i) => { if (!c.name || c.app || c.sun) return; const d = near(scenePos(c.real), 14); if (d < bestD) { bestD = d; best = "cat:" + i; } });
+      Sky.catalog.forEach((c, i) => { if (!c.name || c.app || c.sun || !Sky.catShown(c)) return; const d = near(scenePos(c.real), 14); if (d < bestD) { bestD = d; best = "cat:" + i; } });
     }
     if (best) Info.open(best);
   });
@@ -124,8 +124,9 @@
   const panel = document.getElementById("info"), body = document.getElementById("infoBody");
   document.getElementById("infoClose").onclick = () => Info.close();
   let current = null, reqId = 0;
-  Info.close = () => { panel.hidden = true; current = null; document.body.classList.remove("info-open"); };
+  Info.close = () => { window.infoKey = null; panel.hidden = true; current = null; document.body.classList.remove("info-open"); };
   Info.open = (key, focus) => {
+    window.infoKey = key;
     if (!REG.size) buildRegistry();
     const it = REG.get(key);
     if (!it) return;
