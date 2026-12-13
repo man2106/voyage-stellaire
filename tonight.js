@@ -294,6 +294,9 @@
   ];
   // grandes étapes des missions spatiales (agences)
   const MISSIONS = [
+    ["2026-12-16", "BepiColombo : dernier largage", "L'orbiteur MPO se sépare du bouclier solaire de Mio et entame sa descente vers son orbite scientifique.", "BepiColombo"],
+    ["2027-01-01", "Le télescope Roman commence sa mission", "Début des observations scientifiques depuis le point L2 : énergie noire, exoplanètes, galaxies.", "Roman"],
+    ["2027-02-10", "La comète d'Encke au plus près du Soleil", "Visible aux jumelles en janvier (magnitude 9 à 10), puis perdue dans la lueur du Soleil.", "Comète d'Encke"],
     ["2027-08-12", "Lucy survole Eurybate", "Premier astéroïde troyen de Jupiter visité, avec sa petite lune Queta.", "Lucy"],
     ["2027-09-15", "Lucy survole Polymèle", "Deuxième troyen de Jupiter, lui aussi accompagné d'une lune.", "Lucy"],
     ["2028-04-18", "Lucy survole Leucos", "Un troyen qui tourne très lentement sur lui-même (446 heures).", "Lucy"],

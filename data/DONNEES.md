@@ -1,4 +1,4 @@
-# Données ajoutées en décembre 2026 (versions 18 et 19)
+# Données ajoutées en décembre 2026 (versions 18 à 21)
 
 Ce document décrit les données ajoutées pour situer la Terre dans le Système solaire et dans la galaxie : leur source, leur date, la façon dont l'app s'en sert et leurs limites. Les autres sources sont listées dans le [README](../README.md#sources-des-données).
 
@@ -98,3 +98,29 @@ L'image est empilée sur sept couches, de −0,5 à +0,5 kpc autour du plan : vu
 - Les quatre bras symétriques sont une simplification : les mesures montrent des bras irréguliers, avec des coudes. Les nébuleuses, les amas, les éperons et les bandes de poussière de l'image sont décoratifs : ils ne sont pas à leur vraie place.
 - **Échelle :** la galaxie entière est dessinée à l'échelle réelle, réduite pour que son centre tombe sur le « Centre galactique » de la carte. Les étoiles de la carte restent à l'échelle compressée : une étoile lointaine n'est donc pas forcément sur le bras où elle se trouve en réalité. En « Échelle réelle », tout coïncide.
 - De près, l'app montre le voisinage ; de loin, la galaxie entière. Le passage de l'un à l'autre est progressif.
+
+## 6. Mise à jour du 13 décembre 2026 (version 21)
+
+| | |
+|---|---|
+| Fichier | [`horizons-2026-12-13.json`](horizons-2026-12-13.json), recopié dans `solar.js` (tableau `HZ`, champ `t` = date du vecteur) |
+| Source | JPL Horizons (NASA), vecteurs d'état héliocentriques, écliptique J2000, 13 décembre 2026 à 0 h TDB |
+| Contenu | Les 16 sondes suivies par Horizons, plus le télescope Roman (identifiant −211) |
+| Obtenu via | Firecrawl Alexandria, fournisseur `ssd-jpl-nasa-gov`, capacité `ephemerides/state_vectors` |
+
+Les sondes manœuvrent : leurs vecteurs du 2 décembre vieillissaient vite. Europa Clipper, en particulier, a survolé la Terre le 3 décembre ; sa position d'avant le survol ne valait plus rien. Les comètes, astéroïdes et planètes naines gardent les vecteurs du 2 décembre, qui restent justes à l'échelle de la carte.
+
+**Nouvelles de la semaine reprises dans l'app** (sources : NASA, ESA, JAXA, CNSA, Planetary Society) :
+
+| Date | Événement | Effet dans l'app |
+|---|---|---|
+| 3 déc. 2026 | Europa Clipper survole la Terre à 3 228 km | nouvelle position, trajectoire Terre → Jupiter recalée |
+| 5 déc. 2026 | Tianwen-2 prélève un premier échantillon sur Kamoʻoalewa | sonde placée sur l'astéroïde (plus « ≈ ») |
+| 7 déc. 2026 | Fin de Mars Odyssey (25 ans, plus de 100 000 orbites) | sonde masquée après cette date, visible avant avec la machine à remonter le temps |
+| 8 déc. 2026 | Le télescope Roman (lancé le 30 août) arrive au point L2 | nouvelle sonde, science à partir de janvier 2027 |
+| 8 déc. 2026 | Premières cartes de l'héliosphère par IMAP : bord festonné, Soleil là où le nuage local et le nuage G se chevauchent | fiches IMAP et « Où sommes-nous ? » |
+| 9 déc. 2026 | Perseverance retrouve une liaison radio normale | fiche |
+| 9-10 déc. 2026 | BepiColombo : MPO et Mio se séparent en orbite de Mercure | fiche, agenda (16 déc.) |
+| novembre 2026 | Hera en orbite autour de Didymos | fiche, groupe « Astéroïdes » |
+
+L'agenda ajoute aussi le début de la mission Roman (1er janvier 2027) et le passage de la comète d'Encke au périhélie (10 février 2027).
