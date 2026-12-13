@@ -1,5 +1,5 @@
 // Cache hors ligne : l'app et ses bibliothèques
-const CACHE = "voyage-stellaire-v18";
+const CACHE = "voyage-stellaire-v19";
 const ASSETS = [
   "./", "index.html", "solar.js", "sky.js", "nebulae.js", "info.js", "view.js", "tonight.js", "timeline.js", "closeup.js", "situation.js", "constellations.js", "data/constellations.json", "data/sky.json", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",

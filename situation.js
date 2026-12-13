@@ -103,9 +103,9 @@
       pts.push(armXYZ(R, b, gauss() * 300));
     }
     for (let b = a.b0; b <= a.b1; b += 2) { const R = armR(a, b); if (R > 2.5 && R < 17) spine.push(armXYZ(R, b)); }
-    addPoints(pts, a.c, 1.4, a.local ? 0.55 : 0.4, "gal");
+    addPoints(pts, a.c, 1.2, a.local ? 0.5 : 0.22, "gal");
     a.spine = spine;
-    const lb = a.local ? 14 : a.n === "Bras de Persée" ? 30 : a.n === "Bras du Sagittaire-Carène" ? 20 : a.n === "Bras extérieur" ? 60 : a.n.startsWith("Bras de l'Écu") ? 100 : 75;
+    const lb = a.local ? 14 : a.n === "Bras de Persée" ? 30 : a.n === "Bras du Sagittaire-Carène" ? 20 : a.n === "Bras extérieur" ? 60 : a.n.startsWith("Bras de l'Écu") ? 100 : -25;
     a.lblReal = armXYZ(armR(a, lb), lb);
   });
   // le bulbe et la barre centrale (environ 10 000 al, inclinée d'environ 30° sur la direction du Soleil)
@@ -115,11 +115,86 @@
     const x = t * Math.cos(ang) - w * Math.sin(ang), y = t * Math.sin(ang) + w * Math.cos(ang);
     bulge.push(galXYZ(R0 * KPC - x * KPC, y * KPC, gauss() * 0.4 * KPC));
   }
-  addPoints(bulge, 0xffe0b0, 1.6, 0.5, "gal");
+  addPoints(bulge, 0xffe0b0, 1.3, 0.25, "gal");
+  // ---------- Image de la galaxie vue de dessus ----------
+  // dessinée une fois dans un canevas d'après le même modèle de bras : disque d'étoiles qui pâlit vers l'extérieur,
+  // bras bleutés (étoiles jeunes), nébuleuses roses où naissent les étoiles, bandes sombres de poussière sur le bord
+  // intérieur des bras, bulbe et barre dorés (vieilles étoiles). Repère galactocentrique : X vers le Soleil, Y vers l = 90°.
+  const GL = 19; // demi-côté de l'image, en kpc
+  function galaxyTexture() {
+    const S = 2048, k = S / 2 / GL, cv = document.createElement("canvas");
+    cv.width = cv.height = S;
+    const g = cv.getContext("2d");
+    const px = (X, Y) => [S / 2 + X * k, S / 2 - Y * k];
+    g.fillStyle = "#000"; g.fillRect(0, 0, S, S);
+    // tache douce teintée, réutilisée des milliers de fois
+    const blob = (rgb) => {
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.4, `rgba(${rgb},0.45)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return c;
+    };
+    const BLUE = blob("150,180,255"), WHITE = blob("235,235,255"), PINK = blob("255,110,170"), GOLD = blob("255,214,150"), DARK = blob("0,0,0");
+    const stamp = (img, X, Y, r, a) => { const [x, y] = px(X, Y); g.globalAlpha = a; g.drawImage(img, x - r, y - r, 2 * r, 2 * r); };
+    g.globalCompositeOperation = "lighter";
+    // disque : profil exponentiel (longueur d'échelle environ 2,6 kpc)
+    const disk = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, 17 * k);
+    for (let r = 0; r <= 17; r += 1) disk.addColorStop(r / 17, `rgba(150,160,200,${(0.42 * Math.exp(-r / 2.6)).toFixed(3)})`);
+    g.globalAlpha = 1; g.fillStyle = disk; g.fillRect(0, 0, S, S);
+    // poussière d'étoiles diffuse du disque
+    for (let n = 0; n < 9000; n++) {
+      const R = -2.6 * Math.log(1 - rnd() * 0.998), t = rnd() * 2 * Math.PI;
+      if (R > 17) continue;
+      stamp(WHITE, R * Math.cos(t), R * Math.sin(t), 1.2 + rnd() * 1.5, 0.25 + 0.5 * rnd());
+    }
+    // bras : modèle de Reid et al. prolongé tout autour de la galaxie
+    const MAJOR = { "Bras de l'Écu-Croix-Centaure": 1, "Bras de Persée": 1 };
+    const lanes = [];
+    ARMS.forEach(a => {
+      const w = MAJOR[a.n] ? 1 : a.local ? 0.45 : 0.75;
+      const b0 = a.local ? a.b0 - 10 : -50, b1 = a.local ? a.b1 + 15 : MAJOR[a.n] ? 270 : 220;
+      for (let b = b0; b <= b1; b += 0.25) {
+        const R = armR(a, b);
+        if (R < 3 || R > 16.5) continue;
+        const X = R * Math.cos(b * DEG), Y = R * Math.sin(b * DEG), fade = w * Math.min(1, Math.exp(-(R - 4) / 7));
+        stamp(BLUE, X + gauss() * 0.15, Y + gauss() * 0.15, (0.55 + rnd() * 0.4) * k * (a.local ? 0.6 : 1), 0.032 * fade);
+        for (let m = 0; m < 3; m++) stamp(WHITE, X + gauss() * 0.3, Y + gauss() * 0.3, 1 + rnd() * 2, 0.35 * fade);
+        if (rnd() < 0.05 * w) stamp(PINK, X + gauss() * 0.2, Y + gauss() * 0.2, (2 + rnd() * 5), 0.55 * fade);
+        if (R > 3.5) lanes.push([R - 0.22, b, fade]);
+      }
+    });
+    // bulbe et barre : environ 5 kpc de long, inclinée d'environ 30° sur la direction du Soleil
+    for (let n = 0; n < 2500; n++) {
+      const t = gauss() * 1.5, u = gauss() * 0.42, ang = 30 * DEG;
+      stamp(GOLD, t * Math.cos(ang) - u * Math.sin(ang), t * Math.sin(ang) + u * Math.cos(ang), 4 + rnd() * 10, 0.05);
+    }
+    const core = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, 2.2 * k);
+    core.addColorStop(0, "rgba(255,240,205,0.95)"); core.addColorStop(0.35, "rgba(255,215,150,0.45)"); core.addColorStop(1, "rgba(255,200,140,0)");
+    g.globalAlpha = 1; g.fillStyle = core; g.fillRect(0, 0, S, S);
+    // bandes de poussière : on retire de la lumière sur le bord intérieur des bras
+    g.globalCompositeOperation = "destination-out";
+    lanes.forEach(([R, b, f]) => { if (rnd() < 0.6) stamp(DARK, R * Math.cos(b * DEG) + gauss() * 0.05, R * Math.sin(b * DEG) + gauss() * 0.05, 3 + rnd() * 5, 0.22 * Math.min(1, f * 1.5)); });
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+    const tex = new THREE.CanvasTexture(cv);
+    tex.anisotropy = 4;
+    return tex;
+  }
+  {
+    // un carré dans le plan galactique, centré sur le centre galactique
+    const corner = (X, Y) => galXYZ((R0 - X) * KPC, Y * KPC, 0);
+    const quad = [corner(-GL, -GL), corner(GL, -GL), corner(GL, GL), corner(-GL, GL)];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: galaxyTexture(), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    mesh.renderOrder = -1;
+    group.add(mesh); layers.push({ obj: mesh, real: quad, mode: "gal" });
+  }
   // bord du disque : environ 100 000 al de diamètre
   const edge = [];
   for (let k = 0; k <= 200; k++) { const t = k / 200 * 2 * Math.PI; edge.push(galXYZ(R0 * KPC + 50000 * Math.cos(t), 50000 * Math.sin(t), 0)); }
-  addLine(edge, 0x6f7fb8, 0.3, true, "gal");
+  addLine(edge, 0x6f7fb8, 0.22, true, "gal");
   // notre course : autour du centre galactique vers le Cygne (l = 90°), et par rapport aux étoiles voisines vers Hercule (apex solaire)
   addLine([new THREE.Vector3(), gal(90, 0, 15000)], 0x9ff0d8, 0.6, true, "gal");
   const APEX = (() => { const a = 277 * DEG, d = 30 * DEG; /* RA 18 h 28 min, déclinaison +30° */ return new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.sin(d), -Math.cos(d) * Math.sin(a)); })();
@@ -168,8 +243,14 @@
     const on = !!VIEW.cat.situation;
     group.visible = on;
     const sun = STARS[0].pos, d = camera.position.distanceTo(sun);
-    const galView = d > GAL_D || !logScale;
-    layers.forEach(L => { L.obj.visible = L.mode === "gal" ? galView : (d < GAL_D * 1.2 || !logScale); });
+    // fondu entre le voisinage (de près) et la galaxie entière (de loin)
+    const f = logScale ? THREE.MathUtils.smoothstep(d, GAL_D * 0.75, GAL_D * 1.25) : 1;
+    layers.forEach(L => {
+      const m = L.obj.material, w = L.mode === "gal" ? f : (logScale ? 1 - f : 1);
+      if (m.userData.op === undefined) m.userData.op = m.opacity;
+      m.opacity = m.userData.op * w;
+      L.obj.visible = w > 0.01;
+    });
     // près du Soleil, on peut s'approcher assez pour voir la Terre et la Lune, ou les lunes de Jupiter
     const td = controls.target.distanceTo(sun);
     controls.minDistance = td < 4 ? 0.004 : 2;
