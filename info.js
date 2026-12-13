@@ -41,9 +41,9 @@
     if (window.Solar && Solar.ready) Solar.objects().forEach(x => {
       const o = x.o;
       if (o.n === "Soleil") return;
-      const grp = x.type === "probe" ? "Sondes" : x.type === "planet" || x.type === "moon" ? "Système solaire" : "Petits corps";
+      const grp = x.type === "probe" ? "Sondes" : x.type === "planet" || x.type === "moon" || x.type === "satellite" ? "Système solaire" : "Petits corps";
       add({ key: x.key, name: o.n, kind: x.type === "probe" ? "sonde spatiale" : o.kind || (x.type === "planet" ? "planète" : ""), group: grp, sol: o, type: x.type,
-        sub: x.type === "probe" ? (o.grp || "") : `${fmtNum(o.pos.length(), o.pos.length() < 10 ? 2 : 1)} ua du Soleil`, rank: 1, alias: o.en });
+        sub: x.type === "probe" ? (o.grp || "") : x.type === "satellite" ? o.kind : `${fmtNum(o.pos.length(), o.pos.length() < 10 ? 2 : 1)} ua du Soleil`, rank: 1, alias: o.en });
     });
     STARS.forEach((s, i) => (i && PLANETS[s.n] || []).forEach((p, k) => add({ key: `exo:${i}:${k}`, name: p.n, kind: "exoplanète", group: "Exoplanètes", star: s, idx: i, planet: p,
       sub: `autour de ${s.n}`, rank: 2 })));
@@ -291,6 +291,8 @@
         }
       } else if (it.type === "planet") {
         sub = `Planète du système solaire`;
+      } else if (it.type === "satellite") {
+        sub = `${o.kind[0].toUpperCase() + o.kind.slice(1)} · à ${fmtNum(r, r < 10 ? 2 : 1)} ua du Soleil ${simDay()}`;
       } else sub = it.type === "moon" ? "Satellite naturel de la Terre" : `à ${fmtNum(r, r < 10 ? 2 : 1)} ua du Soleil ${simDay()}`;
       if (o.n !== "Terre") {
         facts.push([`Distance à la Terre ${simDay()}`, `${Solar.fmtDist(o.fromEarth)} (${fmtKm(o.fromEarth * 1.496e8)})`]);
@@ -298,7 +300,13 @@
       }
       if (it.type !== "moon") facts.push([`Distance au Soleil ${simDay()}`, `${fmtNum(r, r < 10 ? 3 : 1)} ua (${fmtKm(r * 1.496e8)})`]);
       if (o.speed) facts.push([simTime === null ? "Vitesse (par rapport au Soleil)" : "Vitesse le 2 décembre 2026", `${fmtNum(o.speed, o.speed < 10 ? 2 : 1)} km/s, soit ${fmtSci(Math.round(o.speed * 3600))} km/h`]);
-      if (o.a && it.type !== "probe") {
+      if (it.type === "satellite") {
+        facts.push([`Distance à ${o.p === "Pluton" ? "Pluton" : o.p === "Uranus" ? "Uranus" : o.p} ${simDay()}`, `${fmtSci(Math.round(o.fromPlanet / 100) * 100)} km`]);
+        facts.push(["Diamètre", `${fmtSci(2 * o.r)} km`]);
+        facts.push(["Tour de sa planète", o.period < 1 ? `${fmtNum(o.period * 24, 1)} heures` : `${fmtNum(o.period, o.period < 10 ? 2 : 1)} jours`]);
+        if (o.i > 90) facts.push(["Sens de rotation", o.p === "Uranus" ? "comme Uranus, couchée sur le côté" : o.p === "Pluton" ? "comme Pluton, couchée sur le côté" : "rétrograde : à l'envers de la rotation de sa planète"]);
+      }
+      if (o.a && it.type !== "probe" && it.type !== "satellite") {
         facts.push(["Demi-grand axe de l'orbite", `${fmtNum(o.a, 3)} ua`], ["Excentricité", fmtNum(o.e, 3)], ["Inclinaison", `${fmtNum(o.i, 1)}°`]);
         facts.push(["Périhélie / aphélie", `${fmtNum(o.a * (1 - o.e), 2)} ua / ${fmtNum(o.a * (1 + o.e), 2)} ua`]);
         const per = Math.pow(o.a, 1.5);
@@ -308,6 +316,7 @@
       if (it.type === "moon") facts.push(["Distance moyenne à la Terre", "384 400 km"], ["Diamètre", "3 474 km"], ["Période de révolution", "27,3 jours"]);
       const past = simTime !== null && o.path && simNow() < o.path[o.path.length - 1].t;
       src = past ? "position reconstituée d'après les dates de lancement, de survol et d'arrivée (approximation)"
+        : it.type === "satellite" ? `JPL Horizons (NASA), orbite autour de ${o.p} au 13 décembre 2026, propagée par la mécanique de Kepler`
         : o.hz ? `JPL Horizons (NASA), état au 2 décembre 2026, propagé jusqu'à ${simDay() === "aujourd'hui" ? "aujourd'hui" : simDay().replace(/^le /, "au ")}${o.hyper ? " en ligne droite" : " par la mécanique de Kepler"}`
         : it.type === "planet" ? "éléments orbitaux du JPL (E. M. Standish)" : it.type === "probe" ? (o.mode === "at" ? `position de ${o.body === "Terre" ? "la Lune" : o.body}, autour de laquelle elle orbite` : o.mode === "near" ? "position estimée (pas d'éphéméride publique)" : "point de Lagrange Soleil-Terre, à 1,5 million de km de la Terre") : "";
       if (o.note) note = esc(o.note);
@@ -317,11 +326,13 @@
         if (/NASA/.test(o.ag || "")) links.push(["DSN Now : qui parle avec qui en ce moment", "https://eyes.nasa.gov/apps/dsn-now/dsn.html", "les antennes du réseau de communication de la NASA, en direct"]);
         links.push(["NASA Eyes on the Solar System", "https://eyes.nasa.gov/apps/solar-system/", "les sondes en 3D, en temps réel"]);
       }
-      if (o.hzId && it.type !== "probe" && it.type !== "planet" && it.type !== "moon") links.push(["Fiche du JPL (Small-Body Database)", `https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(o.hzId)}`, "orbite, taille, découverte"]);
+      if (o.hzId && it.type !== "probe" && it.type !== "planet" && it.type !== "moon" && it.type !== "satellite") links.push(["Fiche du JPL (Small-Body Database)", `https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(o.hzId)}`, "orbite, taille, découverte"]);
       if (o.hzId || it.type === "planet") links.push(["Éphémérides JPL Horizons", "https://ssd.jpl.nasa.gov/horizons/app.html#/", "positions précises à n'importe quelle date"]);
       if (it.type === "planet" || it.type === "moon") links.push(["NASA Science", `https://science.nasa.gov/${{ Mercure: "mercury", Vénus: "venus", Terre: "earth", Mars: "mars", Jupiter: "jupiter", Saturne: "saturn", Uranus: "uranus", Neptune: "neptune", Lune: "moon" }[o.n]}/`, "faits, images et missions"]);
       if (it.type === "planet" && o.n !== "Terre") links.push(["Images des sondes (NASA Photojournal)", `https://photojournal.jpl.nasa.gov/target/${{ Mercure: "mercury", Vénus: "venus", Mars: "mars", Jupiter: "jupiter", Saturne: "saturn", Uranus: "uranus", Neptune: "neptune" }[o.n]}`, ""]);
-      focus = () => { stopTrip(); viewSystem(0, 6.5); };
+      focus = it.type === "satellite" ? () => Solar.focus(o.n, Math.max(0.03, 5 * 0.045 / 696000 * o.a))
+        : it.type === "planet" || it.type === "moon" ? () => Solar.focus(o.n, o.n === "Terre" || o.n === "Lune" ? 0.09 : 0.5)
+        : () => { stopTrip(); viewSystem(0, 6.5); };
       if (window.Closeup && Closeup.names.includes(o.n)) {
         actions.push(["🔭 Voir de près", () => Closeup.open(o.n)]);
         if (o.n === "Terre") actions.push(["Voir la Terre depuis la Lune", () => Closeup.open("Terre", "Lune")]);

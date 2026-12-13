@@ -23,6 +23,10 @@ Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 - Propulsions : Voyager 1, sonde Parker, Breakthrough Starshot, fractions de la vitesse de la lumière, fusée à 1 g, vitesse personnalisée
 - Temps de voyage sur Terre et à bord du vaisseau (dilatation du temps relativiste)
 - Animation du trajet avec compteurs en direct
+- « 📍 Où sommes-nous ? » : notre adresse dans l'Univers, de la Terre à Laniakea (Terre, Lune et espace proche, Système solaire, nuage d'Oort, nuages interstellaires locaux, Bulle locale, bras d'Orion, Voie lactée, Groupe local), chaque étape montrée sur la carte ; repère « Vous êtes ici » sur la Terre ou le Soleil
+- Autour du Soleil : le Nuage interstellaire local et le nuage G d'Alpha du Centaure, la Bulle locale, l'apex solaire ; à l'échelle de la galaxie, les bras spiraux, le bulbe et la barre, le bord du disque et notre course autour du centre (filtre « Notre place dans la galaxie »)
+- 20 lunes des planètes à leur position du jour (Phobos, Déimos, Io, Europe, Ganymède, Callisto, Titan, Encelade, Triton, Charon…), visibles en s'approchant de leur planète, avec leur fiche
+- Petits corps supplémentaires : Pallas, Hygie, Psyché, Hilda, troyens Hektor et Eurybate, quasi-satellite Kamoʻoalewa, centaure Chiron, Quaoar, Orcus, Varuna, Salacia, Gonggong, Leleākūhonua ; essaims des troyens de Jupiter, disque des objets épars, choc terminal et héliopause en forme de comète, nuage de Hills
 - Échelle logarithmique ou réelle, grille de distances
 - Système solaire : distances quasi linéaires près du Soleil (les orbites gardent leur vraie forme, comme celle de Parker Solar Probe), compressées au-delà
 - Voyage entre n'importe quels objets : étoiles, planètes, Lune, sondes, comètes, exoplanètes, nébuleuses, galaxies et les 4 000 étoiles du catalogue (« Autre objet… » ou « 🚀 Y aller » dans une fiche)
@@ -47,4 +51,6 @@ Application statique : il suffit d'ouvrir `index.html` ou de publier le dépôt 
 - Constellations : tracés et noms de [d3-celestial](https://github.com/ofrohn/d3-celestial) d'Olaf Frohn (licence BSD-3-Clause), frontières et abréviations de l'Union astronomique internationale
 - Machine à remonter le temps : entre deux étapes connues (lancement, survols, arrivée), la position des sondes est interpolée (approximation) ; les étoiles restent fixes, leur mouvement propre étant invisible à l'échelle de la carte sur un siècle
 - Agenda : éclipses d'après la NASA (F. Espenak), pics des étoiles filantes d'après l'Organisation internationale des météores, lancements à venir via [The Space Devs](https://thespacedevs.com/) (Launch Library 2), en ligne seulement
+- Lunes des planètes : éléments orbitaux osculateurs de JPL Horizons au 13 décembre 2026 ; petits corps ajoutés : vecteurs d'état JPL Horizons au 2 décembre 2026
+- Notre situation : nuages interstellaires locaux, formes approchées d'après Redfield et Linsky (2008) ; Bulle locale d'après Zucker et al. (Nature, 2022) ; bras spiraux d'après Reid et al. (2019), face cachée extrapolée ; distance du centre galactique : collaboration GRAVITY (2019) ; la galaxie entière est dessinée à l'échelle réelle réduite (son centre tombe sur le « Centre galactique » de la carte), le voisinage à l'échelle des étoiles
 - Vue rapprochée : rayons et pôles des astres de l'Union astronomique internationale ; cartes de la Terre et de la Lune (NASA, distribuées avec les exemples de three.js) chargées en ligne, aspect calculé pour les autres planètes

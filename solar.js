@@ -112,6 +112,21 @@ const PROBES = [];
     "Vesta": { id: "4", r: [2.11550885,1.31034215,-0.296497785], v: [-0.00489738832,0.00931360606,0.000319899231] },
     "Bennu": { id: "101955", r: [0.0977029347,-1.31039316,-0.138763389], v: [0.0133785953,0.00245961906,0.000211300608] },
     "Ryugu": { id: "162173", r: [0.566892535,-1.28986253,0.0976834187], v: [0.0116485803,0.00583036217,0.000941424444] },
+    // ajoutés le 13 décembre 2026 (même date de référence, 2 décembre 2026)
+    "Pallas": { id: "2", r: [2.295376097,1.022456932,-0.907214966], v: [-0.00738218045,0.00665968914,-0.0039776311] },
+    "Hygie": { id: "10", r: [-2.586508701,1.722762395,-0.142352816], v: [-0.00452802322,-0.00869549096,-0.00042632612] },
+    "Psyché": { id: "16", r: [-2.639380247,1.682468743,-0.007311842], v: [-0.00592248683,-0.00725357323,0.000500973765] },
+    "Hilda": { id: "153", r: [1.376182106,4.270513909,-0.251577926], v: [-0.00705436703,0.0025401198,-0.000955362629] },
+    "Hektor": { id: "624", r: [-4.63751604,-2.032843268,-1.085921779], v: [0.00321542503,-0.00668556475,-0.00178158703] },
+    "Eurybate": { id: "3548", r: [-4.367706306,-3.498949699,0.067088314], v: [0.0040243563,-0.00564799145,-0.000971142123] },
+    "Kamoʻoalewa": { id: "469219", r: [0.21524924,0.927680204,0.025767761], v: [-0.0169946744,0.00554787317,0.00243572008] },
+    "Chiron": { id: "2060", r: [15.991573044,8.709697032,0.027855468], v: [-0.00210686287,0.00250496742,-0.000391068672] },
+    "Quaoar": { id: "50000", r: [8.665470199,-41.285217003,5.914580709], v: [0.0025783169,0.000624883375,-3.07585321e-05] },
+    "Orcus": { id: "90482", r: [-43.987640738,9.56486515,-16.589495403], v: [-0.000352697662,-0.00216562154,-0.000109936894] },
+    "Varuna": { id: "20000", r: [-28.515198734,33.043325724,7.444806398], v: [-0.00187629443,-0.0016100309,0.000636648406] },
+    "Salacia": { id: "120347", r: [40.520377898,8.922882171,18.396774806], v: [-0.000360139617,0.00242186028,3.37979362e-05] },
+    "Gonggong": { id: "225088", r: [81.911659884,-37.025821625,-1.091204], v: [0.00101114502,0.000814461395,0.000686694717] },
+    "Leleākūhonua": { id: "541132", r: [71.838083662,17.925392158,14.626180688], v: [-0.00162804149,0.00222713308,-5.00298971e-05] },
   };
   const GM = 2.9591220828559115e-4; // ua³/jour², Soleil
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -165,6 +180,20 @@ const PROBES = [];
     { n: "Makemake", kind: "planète naine", c: 0xd8a07a, mag: 32, temp: 4500, wiki: "Makémaké (planète naine)", en: "Makemake" },
     { n: "Éris", kind: "planète naine", c: 0xe8e8e8, mag: 31.5, temp: 7000, wiki: "Éris (planète naine)", en: "Eris dwarf planet", note: "Presque aussi grande que Pluton ; sa découverte a fait créer la catégorie des planètes naines." },
     { n: "Sedna", kind: "objet transneptunien", c: 0xd06a4a, mag: 33, temp: 3500, wiki: "(90377) Sedna", en: "Sedna", note: "Une année de Sedna dure environ 11 000 ans." },
+    { n: "Pallas", kind: "astéroïde", c: 0xb8b0a4, mag: 34, temp: 5200, wiki: "(2) Pallas", en: "Pallas asteroid", note: "Troisième plus gros astéroïde (512 km), sur une orbite très inclinée sur celle des planètes." },
+    { n: "Hygie", kind: "astéroïde", c: 0x8f8a84, mag: 34.5, temp: 5000, wiki: "(10) Hygie", en: "Hygiea asteroid", note: "Quatrième plus gros objet de la ceinture (430 km), presque sphérique : candidate au titre de planète naine." },
+    { n: "Psyché", kind: "astéroïde métallique", c: 0xc9c3b8, mag: 35, temp: 5500, wiki: "(16) Psyché", en: "16 Psyche", note: "Riche en métal, peut-être le cœur mis à nu d'une jeune planète. La sonde Psyche doit l'atteindre en 2029." },
+    { n: "Hilda", kind: "astéroïde de Hilda", c: 0xa89880, mag: 35, temp: 4800, wiki: "(153) Hilda", en: "153 Hilda", note: "Chef de file des astéroïdes de Hilda, qui font trois tours du Soleil pendant que Jupiter en fait deux." },
+    { n: "Hektor", kind: "astéroïde troyen de Jupiter", c: 0x9a7a6a, mag: 35, temp: 4200, wiki: "(624) Hektor", en: "624 Hektor", note: "Le plus gros des troyens (environ 225 km), en forme de cacahuète, avec une petite lune. Les troyens précèdent ou suivent Jupiter sur son orbite, à 60° d'elle." },
+    { n: "Eurybate", kind: "astéroïde troyen de Jupiter", c: 0x8a8a8a, mag: 35.5, temp: 4500, wiki: "(3548) Eurybate", en: "3548 Eurybates", note: "Troyen de Jupiter que la sonde Lucy doit survoler en août 2027 ; il a une petite lune, Queta." },
+    { n: "Kamoʻoalewa", kind: "quasi-satellite de la Terre", c: 0xc08a70, mag: 36.5, temp: 4500, wiki: "(469219) Kamoʻoalewa", en: "Kamooalewa", note: "Petit astéroïde (40 à 100 m) qui accompagne la Terre autour du Soleil ; peut-être un éclat arraché à la Lune. Cible de la sonde chinoise Tianwen-2." },
+    { n: "Chiron", kind: "centaure", c: 0xb0b8c0, mag: 34.5, temp: 6000, wiki: "(2060) Chiron", en: "2060 Chiron", note: "Premier centaure découvert (1977) : un astre glacé entre Saturne et Uranus, qui montre parfois une chevelure de comète." },
+    { n: "Quaoar", kind: "objet de la ceinture de Kuiper", c: 0xb07860, mag: 33.5, temp: 4000, wiki: "(50000) Quaoar", en: "Quaoar", note: "Environ 1 100 km. Il possède des anneaux très loin de lui, là où la théorie n'en prévoyait pas." },
+    { n: "Orcus", kind: "objet de la ceinture de Kuiper", c: 0xa8a8b0, mag: 33.5, temp: 6000, wiki: "(90482) Orcus", en: "Orcus", note: "L'« anti-Pluton » : même année que Pluton, mais toujours à l'opposé sur son orbite. Sa lune s'appelle Vanth." },
+    { n: "Varuna", kind: "objet de la ceinture de Kuiper", c: 0xb08060, mag: 34, temp: 4200, wiki: "(20000) Varuna", en: "Varuna", note: "Environ 670 km, allongé, il tourne sur lui-même en un peu plus de 6 heures." },
+    { n: "Salacia", kind: "objet de la ceinture de Kuiper", c: 0x8c8c9c, mag: 34, temp: 5000, wiki: "(120347) Salacia", en: "Salacia", note: "Environ 850 km, accompagné d'une lune, Actée." },
+    { n: "Gonggong", kind: "objet du disque des objets épars", c: 0xc05a40, mag: 33.5, temp: 3500, wiki: "(225088) Gonggong", en: "Gonggong", note: "Environ 1 230 km, l'un des plus gros objets au-delà de Neptune, très rouge, avec une lune (Xiangliu)." },
+    { n: "Leleākūhonua", kind: "objet détaché", c: 0xd07a60, mag: 35, temp: 3800, wiki: "(541132) Leleākūhonua", en: "Leleakuhonua", note: "Orbite immense : il ne s'approche jamais à moins de 65 ua du Soleil et s'en éloigne à plus de 2 000 ua. Il fait partie des indices d'une possible planète lointaine encore inconnue." },
     { n: "Comète de Halley", kind: "comète", c: 0xbfe8ff, mag: 32, temp: 9000, wiki: "Comète de Halley", en: "Halley's Comet", note: "Revient tous les 76 ans ; passée au plus loin du Soleil fin 2023, retour en 2061." },
     { n: "Tchourioumov-Guérassimenko", kind: "comète", c: 0xbfe8ff, mag: 33, temp: 9000, wiki: "67P/Tchourioumov-Guérassimenko", en: "67P", note: "La comète 67P, explorée par Rosetta, sur laquelle s'est posé l'atterrisseur Philae en 2014." },
     { n: "Comète d'Encke", kind: "comète", c: 0xbfe8ff, mag: 33, temp: 9000, wiki: "2P/Encke", en: "Comet Encke", note: "La période la plus courte connue pour une grande comète : 3,3 ans." },
@@ -172,6 +201,37 @@ const PROBES = [];
     { n: "Tempel-Tuttle", kind: "comète", c: 0xbfe8ff, mag: 33, temp: 9000, wiki: "55P/Tempel-Tuttle", en: "Tempel-Tuttle", note: "Ses poussières donnent les étoiles filantes des Léonides en novembre." },
   ];
   SMALL.forEach(o => attachHZ(o, o.hzKey));
+  // Principales lunes des planètes : éléments osculateurs du JPL (Horizons) au 13 décembre 2026, 0 h TDB, autour de leur
+  // planète, écliptique J2000. a en km, angles en degrés, nm = mouvement moyen en degrés par seconde. Propagation képlérienne
+  // (sans la précession des orbites : position fiable à quelques degrés près sur quelques mois, approchée au-delà).
+  const MOON_EPOCH = Date.UTC(2026, 11, 13);
+  const MOONS = [
+    { n: "Phobos", p: "Mars", id: "401", r: 11, a: 9378.109, e: 0.014706, i: 25.7038, O: 83.7283, w: 307.0608, M: 201.9475, nm: 0.0130561626, wiki: "Phobos (lune)", note: "Si proche de Mars qu'il en fait le tour en 7 h 39 ; il s'en rapproche et finira brisé en anneau dans quelques dizaines de millions d'années." },
+    { n: "Déimos", p: "Mars", id: "402", r: 6, a: 23458.458, e: 0.000356, i: 24.1009, O: 81.6529, w: 30.3770, M: 334.3997, nm: 0.0033001922, wiki: "Déimos (lune)", en: "Deimos moon", note: "La plus petite des deux lunes de Mars, environ 12 km." },
+    { n: "Io", p: "Jupiter", id: "501", r: 1822, a: 422019.42, e: 0.003681, i: 2.2324, O: 338.3504, w: 345.5741, M: 214.3247, nm: 0.0023523363, wiki: "Io (lune)", en: "Io moon", note: "L'astre le plus volcanique du système solaire : plus de 400 volcans actifs." },
+    { n: "Europe", p: "Jupiter", id: "502", r: 1561, a: 671227.53, e: 0.009354, i: 2.0602, O: 326.2628, w: 181.4300, M: 285.7912, nm: 0.0011727048, wiki: "Europe (lune)", en: "Europa moon", note: "Sous sa croûte de glace, un océan d'eau salée plus vaste que tous ceux de la Terre. Europa Clipper y arrive en 2030." },
+    { n: "Ganymède", p: "Jupiter", id: "503", r: 2634, a: 1070780.2, e: 0.002338, i: 2.3444, O: 339.0357, w: 359.4967, M: 132.5195, nm: 0.00058204195, wiki: "Ganymède (lune)", en: "Ganymede moon", note: "La plus grosse lune du système solaire, plus grande que Mercure. La sonde Juice se mettra en orbite autour d'elle en 2034." },
+    { n: "Callisto", p: "Jupiter", id: "504", r: 2410, a: 1882522.4, e: 0.007197, i: 1.9523, O: 336.7638, w: 34.3177, M: 341.3842, nm: 0.00024968355, wiki: "Callisto (lune)", en: "Callisto moon", note: "La surface la plus cratérisée du système solaire, presque inchangée depuis 4 milliards d'années." },
+    { n: "Mimas", p: "Saturne", id: "601", r: 198, a: 186006.18, e: 0.017457, i: 29.5738, O: 170.3910, w: 240.9333, M: 137.2195, nm: 0.0043987563, wiki: "Mimas (lune)", en: "Mimas moon", note: "Son immense cratère Herschel lui donne l'air de l'Étoile de la mort." },
+    { n: "Encelade", p: "Saturne", id: "602", r: 252, a: 238415.41, e: 0.006196, i: 28.0448, O: 169.5382, w: 213.2872, M: 347.3298, nm: 0.0030312345, wiki: "Encelade (lune)", en: "Enceladus", note: "Des geysers d'eau jaillissent de son pôle sud, venus d'un océan caché : l'un des meilleurs endroits où chercher la vie." },
+    { n: "Téthys", p: "Saturne", id: "603", r: 531, a: 294977.62, e: 0.001155, i: 28.3962, O: 171.7152, w: 51.1754, M: 1.5555, nm: 0.00220261, wiki: "Téthys (lune)", en: "Tethys moon" },
+    { n: "Dioné", p: "Saturne", id: "604", r: 561, a: 377648.64, e: 0.002448, i: 28.0263, O: 169.5546, w: 264.8288, M: 304.6829, nm: 0.0015205107, wiki: "Dioné (lune)", en: "Dione moon" },
+    { n: "Rhéa", p: "Saturne", id: "605", r: 764, a: 527234.43, e: 0.001063, i: 28.2805, O: 169.9523, w: 189.6700, M: 91.4407, nm: 0.00092175647, wiki: "Rhéa (lune)", en: "Rhea moon", note: "Deuxième plus grosse lune de Saturne." },
+    { n: "Titan", p: "Saturne", id: "606", r: 2575, a: 1221929.1, e: 0.028699, i: 27.7046, O: 169.0812, w: 178.4127, M: 243.4671, nm: 0.00026127831, wiki: "Titan (lune)", en: "Titan moon", note: "Seule lune à l'atmosphère épaisse, avec des lacs de méthane liquide. L'hélicoptère Dragonfly doit y arriver en 2034." },
+    { n: "Japet", p: "Saturne", id: "608", r: 735, a: 3564725.9, e: 0.028034, i: 16.9713, O: 138.8703, w: 231.0562, M: 232.2117, nm: 5.243031e-05, wiki: "Japet (lune)", en: "Iapetus moon", note: "Une face noire comme du charbon, l'autre blanche comme la neige." },
+    { n: "Miranda", p: "Uranus", id: "705", r: 236, a: 129873.83, e: 0.001424, i: 97.7319, O: 163.1798, w: 70.0056, M: 6.1930, nm: 0.0029466442, wiki: "Miranda (lune)", en: "Miranda moon", note: "Ses falaises de Verona Rupes, hautes d'environ 20 km, sont parmi les plus hautes connues." },
+    { n: "Ariel", p: "Uranus", id: "701", r: 579, a: 190960.41, e: 0.000606, i: 97.7187, O: 167.6660, w: 249.7535, M: 8.1657, nm: 0.0016527156, wiki: "Ariel (lune)", en: "Ariel moon" },
+    { n: "Umbriel", p: "Uranus", id: "702", r: 585, a: 265993.68, e: 0.003951, i: 97.7151, O: 167.7255, w: 56.7492, M: 196.3606, nm: 0.0010053245, wiki: "Umbriel (lune)", en: "Umbriel moon" },
+    { n: "Titania", p: "Uranus", id: "703", r: 789, a: 436246.78, e: 0.001499, i: 97.7619, O: 167.6440, w: 222.8728, M: 254.9245, nm: 0.00047865217, wiki: "Titania (lune)", en: "Titania moon", note: "La plus grosse lune d'Uranus. Comme Uranus, ses lunes tournent couchées sur le côté." },
+    { n: "Obéron", p: "Uranus", id: "704", r: 761, a: 583482.46, e: 0.001052, i: 97.9058, O: 167.7079, w: 224.3080, M: 146.5488, nm: 0.00030943992, wiki: "Obéron (lune)", en: "Oberon moon" },
+    { n: "Triton", p: "Neptune", id: "801", r: 1353, a: 354767.42, e: 0.000123, i: 129.1216, O: 222.9118, w: 99.4493, M: 265.4068, nm: 0.00070896509, wiki: "Triton (lune)", en: "Triton moon", note: "Tourne à l'envers autour de Neptune : sans doute un objet de la ceinture de Kuiper capturé. Voyager 2 y a vu des geysers en 1989." },
+    { n: "Charon", p: "Pluton", id: "901", r: 606, a: 19595.766, e: 0.000161, i: 112.8878, O: 227.3931, w: 172.7436, M: 136.7146, nm: 0.00065234404, wiki: "Charon (lune)", en: "Charon moon", note: "Si grosse par rapport à Pluton (la moitié de sa taille) que les deux tournent autour d'un point situé entre eux." },
+  ];
+  MOONS.forEach(m => { m.kind = (/^[AEIOUÉ]/.test(m.p) ? "lune d'" : "lune de ") + m.p; m.period = 360 / m.nm / 86400; m.c = 0xc8c8c8; });
+  function moonOffset(m, ms) { // position par rapport à la planète, écliptique, en km
+    const M = (m.M + m.nm * (ms - MOON_EPOCH) / 1000) * DEG;
+    return orbitPoint(m, kepler(M, m.e));
+  }
   // Objets interstellaires (trajectoires hyperboliques du JPL)
   const INTERSTELLAR = [
     { n: "ʻOumuamua", kind: "objet interstellaire", wiki: "1I/ʻOumuamua", en: "Oumuamua", note: "Premier objet venu d'un autre système stellaire, découvert en 2017." },
@@ -293,6 +353,7 @@ const PROBES = [];
       s.au = p.length();
       s.fromEarth = p.distanceTo(earth);
     });
+    MOONS.forEach(m => { m.off = moonOffset(m, ms); m.pos = bodies[m.p].clone().add(ecl2scene(m.off).multiplyScalar(1 / AU_KM)); m.fromEarth = m.pos.distanceTo(earth); m.fromPlanet = Math.hypot(...m.off); });
     SMALL.concat(INTERSTELLAR, PLANETS_EL).forEach(o => { o.fromEarth = o.pos.distanceTo(earth); });
   }
 
@@ -326,8 +387,15 @@ const PROBES = [];
   }
   function glowSprite(color, size) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    sp.scale.setScalar(size); group.add(sp); return sp;
+    sp.scale.setScalar(size); sp.userData.base = size; group.add(sp); return sp;
   }
+  // de très près, un halo garde une taille raisonnable à l'écran (sinon une sonde près de la Terre la cacherait)
+  function capGlow(sp) {
+    if (!sp || !sp.isSprite || !sp.userData.base) return;
+    const d = camera.position.distanceTo(tmp2.copy(sp.position).add(group.position));
+    sp.scale.setScalar(Math.min(sp.userData.base, d * 0.03));
+  }
+  const tmp2 = new THREE.Vector3();
   function addLabel(text, cls) {
     const el = document.createElement("div"); el.className = "lbl " + cls; el.textContent = text; el.style.display = "none";
     if (!cls.includes("zone")) el.dataset.key = "sol:" + text;
@@ -413,6 +481,21 @@ const PROBES = [];
     group.add(moon.mesh);
     moon.mapFn = MOON_MAP = () => mapPos(bodies["Terre"]).add(moonDir().multiplyScalar(SIZE_K * 384400));
     labelsList.push(moon);
+    // les lunes des autres planètes : distances à la même échelle que les tailles (comme la Lune)
+    MOONS.forEach(m => {
+      m.vcat = "planetes"; m.isMoon = true;
+      m.mesh = new THREE.Mesh(new THREE.SphereGeometry(SIZE_K * m.r, 12, 8), new THREE.MeshBasicMaterial({ color: m.c }));
+      group.add(m.mesh);
+      m.dot = dotSprite(0xd8dce8); m.dot.scale.setScalar(0.008);
+      m.label = addLabel(m.n, "plbl small");
+      m.mapFn = () => mapPos(bodies[m.p]).add(ecl2scene(m.off).multiplyScalar(SIZE_K));
+      const pts = [];
+      for (let k = 0; k <= 128; k++) pts.push(ecl2scene(orbitPoint(m, k / 128 * 2 * Math.PI)).multiplyScalar(SIZE_K));
+      m.orbit = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), orbitMat(0x8f9fc8, 0.35));
+      group.add(m.orbit);
+      m.rMap = SIZE_K * m.a;
+      labelsList.push(m);
+    });
     SMALL.forEach(o => {
       o.vcat = o.kind === "comète" ? "cometes" : "naines";
       o.orbit = drawOrbit(o, o.kind === "comète" ? 0x7fc8e8 : 0xa08a7a, o.kind === "comète" ? 0.3 : 0.25);
@@ -440,18 +523,64 @@ const PROBES = [];
       const u = rnd() * 2 - 1, th = rnd() * 6.283, r = 2000 * Math.pow(50, rnd()), s = Math.sqrt(1 - u * u);
       return new THREE.Vector3(r * s * Math.cos(th), r * u, r * s * Math.sin(th));
     }, 0x7f9fd8, 1.2, 0.25));
-    // héliopause : la frontière du vent solaire, franchie par les Voyager vers 120 ua
-    const hp = [];
-    for (let k = 0; k <= 128; k++) { const t = k / 128 * 6.283; hp.push(mapPos(ecl2scene([Math.cos(t) * 120, Math.sin(t) * 120, 0]))); }
-    const hpl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(hp), new THREE.LineDashedMaterial({ color: 0x9ff0c8, transparent: true, opacity: 0.25 }));
-    group.add(hpl); ZONES.push(hpl);
+    // disque des objets épars : orbites très allongées, périhélie près de Neptune (30 à 40 ua), jusqu'à des centaines d'ua
+    ZONES.push(particles(700, () => {
+      const q = 30 + rnd() * 10, a = 50 + Math.pow(rnd(), 2) * 250;
+      return ecl2scene(orbitPoint({ a, e: 1 - q / a, i: rnd() * 35, O: rnd() * 360, w: rnd() * 360 }, kepler(rnd() * 6.283, 1 - q / a)));
+    }, 0x9a8ab8, 1.2, 0.35));
+    // troyens de Jupiter : deux essaims, 60° devant (L4) et 60° derrière (L5) la planète, qui tournent avec elle
+    const troj = [];
+    for (let k = 0; k < 900; k++) troj.push({ side: k % 2 ? 1 : -1, dl: (rnd() + rnd() + rnd() - 1.5) * 30 * DEG, r: 5.2 + (rnd() - 0.5) * 0.5, b: (rnd() - 0.5) * 40 * DEG });
+    const trojPts = particles(troj.length, () => new THREE.Vector3(), 0xc0a070, 1.3, 0.55);
+    ZONES.push(trojPts);
+    const jupLon = (ms) => { const p = helio(PLANETS_EL[4], ms); return Math.atan2(p[1], p[0]); };
+    function placeTrojans(ms) {
+      const L = jupLon(ms), arr = trojPts.geometry.attributes.position;
+      troj.forEach((t, k) => {
+        const lon = L + t.side * 60 * DEG + t.dl;
+        const v = mapPos(ecl2scene([t.r * Math.cos(t.b) * Math.cos(lon), t.r * Math.cos(t.b) * Math.sin(lon), t.r * Math.sin(t.b)]));
+        arr.setXYZ(k, v.x, v.y, v.z);
+      });
+      arr.needsUpdate = true;
+    }
+    placeTrojans(now);
+    Solar._placeTrojans = placeTrojans;
+    // héliosphère : la bulle du vent solaire. Le vent ralentit brutalement au choc terminal (Voyager 1 l'a franchi à 94 ua
+    // en 2004, Voyager 2 à 84 ua en 2007) puis s'arrête à l'héliopause (121 ua pour Voyager 1 en 2012, 119 ua pour Voyager 2 en 2018).
+    // Elle est aplatie à l'avant, face au vent interstellaire qui arrive de la direction du Scorpion et d'Ophiuchus
+    // (longitude écliptique 255°, latitude +5°), et s'étire en une longue queue à l'arrière.
+    const NOSE = ecl2scene([Math.cos(255.4 * DEG) * Math.cos(5.2 * DEG), Math.sin(255.4 * DEG) * Math.cos(5.2 * DEG), Math.sin(5.2 * DEG)]).normalize();
+    const shell = (rNose, rTail, color, op, dash) => {
+      // trois cercles (deux méridiens passant par le nez, et l'équateur) d'une surface allongée vers la queue
+      const up = new THREE.Vector3(0, 1, 0).cross(NOSE).normalize(), side = NOSE.clone().cross(up).normalize();
+      const rad = (c) => { const f = (1 - c) / 2; return rNose + (rTail - rNose) * f * f; }; // c = cos de l'angle au nez
+      [[up, side], [side, up], [up, null]].forEach(([u, v]) => {
+        const pts = [];
+        for (let k = 0; k <= 160; k++) {
+          const t = k / 160 * 2 * Math.PI;
+          const d = v ? NOSE.clone().multiplyScalar(Math.cos(t)).addScaledVector(u, Math.sin(t)) : u.clone().multiplyScalar(Math.cos(t)).addScaledVector(side, Math.sin(t));
+          pts.push(mapPos(d.multiplyScalar(rad(v ? Math.cos(t) : 0))));
+        }
+        const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), dash ? new THREE.LineDashedMaterial({ color, transparent: true, opacity: op, dashSize: 0.03, gapSize: 0.03 }) : new THREE.LineBasicMaterial({ color, transparent: true, opacity: op }));
+        if (dash) l.computeLineDistances();
+        group.add(l); ZONES.push(l);
+      });
+    };
+    shell(90, 160, 0xffd27a, 0.18, true); // choc terminal
+    shell(120, 300, 0x9ff0c8, 0.25, false); // héliopause
     const zoneLbl = [
       { n: "Ceinture d'astéroïdes", p: ecl2scene([2.7, 0.6, 0]) },
+      { n: "Troyens de Jupiter (L4)", posFn: () => { const L = jupLon(simNow()) + 60 * DEG; return ecl2scene([5.2 * Math.cos(L), 5.2 * Math.sin(L), 0]); } },
+      { n: "Troyens de Jupiter (L5)", posFn: () => { const L = jupLon(simNow()) - 60 * DEG; return ecl2scene([5.2 * Math.cos(L), 5.2 * Math.sin(L), 0]); } },
       { n: "Ceinture de Kuiper", p: ecl2scene([-44, 8, 0]) },
-      { n: "Héliopause", p: ecl2scene([0, -120, 0]) },
+      { n: "Disque des objets épars", p: ecl2scene([60, 120, 30]) },
+      { n: "Choc terminal", p: NOSE.clone().multiplyScalar(90) },
+      { n: "Héliopause", p: NOSE.clone().multiplyScalar(-300) },
+      { n: "D'où vient le vent interstellaire", p: NOSE.clone().multiplyScalar(400) },
+      { n: "Nuage de Hills (Oort interne)", p: ecl2scene([2500, -2500, 1500]) },
       { n: "Nuage d'Oort", p: ecl2scene([9000, 9000, 6000]) },
     ];
-    zoneLbl.forEach(z => { z.vcat = "ceintures"; z.label = addLabel(z.n, "plbl zone"); z.posFn = () => z.p; labelsList.push(z); });
+    zoneLbl.forEach(z => { z.vcat = "ceintures"; z.label = addLabel(z.n, "plbl zone"); z.posFn = z.posFn || (() => z.p); labelsList.push(z); });
     // sondes
     SONDES.forEach(s => {
       s.mesh = glowSprite(0x9ff0c8, s.deep ? 0.12 : 0.05);
@@ -488,7 +617,15 @@ const PROBES = [];
     if (Solar.near !== near) { Solar.near = near; window.dispatchEvent(new CustomEvent("solar-view", { detail: near })); }
     labelsList.forEach(o => {
       const mp = o.mapFn ? o.mapFn() : mapPos(o.posFn ? o.posFn() : o.pos);
-      if (o.mesh) o.mesh.position.copy(mp);
+      if (o.mesh) { o.mesh.position.copy(mp); capGlow(o.mesh); }
+      if (o.isMoon) { // une lune n'apparaît que lorsqu'on s'approche de sa planète
+        const pm = mapPos(bodies[o.p]);
+        o.orbit.position.copy(pm);
+        const close = near && camera.position.distanceTo(tmp.copy(pm).add(group.position)) < Math.max(0.04, 45 * o.rMap);
+        const on = close && shown(o);
+        o.mesh.visible = on; o.orbit.visible = on && (window.infoKey === "sol:" + o.n || !!VIEW.cat.orbites);
+        if (!on) { o.dot.visible = false; o.label.style.display = "none"; return; }
+      }
       if (o.dot) { // le point s'efface quand le disque devient visible
         o.dot.position.copy(mp);
         const pxR = o.mesh.geometry.parameters.radius * o.mesh.scale.x / Math.max(1e-6, camera.position.distanceTo(tmp.copy(mp).add(group.position))) * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
@@ -498,14 +635,15 @@ const PROBES = [];
       tmp.copy(mp).add(group.position).project(camera);
       // les étiquettes des petits corps n'apparaissent qu'en vue rapprochée (ou toutes si on le demande)
       const small = o.label.classList.contains("small") || o.label.classList.contains("zone");
-      if (tmp.z > 1 || (small && (VIEW.labels === "essentiels" ? dist > 4.5 : dist > 9))) { o.label.style.display = "none"; return; }
+      const zone = o.label.classList.contains("zone");
+      if (tmp.z > 1 || (small && !o.isMoon && !zone && (VIEW.labels === "essentiels" ? dist > 4.5 : dist > 9))) { o.label.style.display = "none"; return; }
       o.label.style.display = "block";
       o.label.style.left = ((tmp.x + 1) / 2 * innerWidth) + "px";
       o.label.style.top = ((1 - tmp.y) / 2 * innerHeight) + "px";
     });
     PROBES.forEach(s => {
       const mp = mapPos(s.pos);
-      s.mesh.position.copy(mp);
+      s.mesh.position.copy(mp); capGlow(s.mesh);
       // seules les sondes lointaines ont une étiquette permanente, les autres en vue très rapprochée
       if (!near || !shown(s) || VIEW.labels === "aucun" || (!s.deep && dist > (VIEW.labels === "tous" ? 4.5 : 2.6))) { s.label.style.display = "none"; return; }
       tmp.copy(mp).add(group.position).project(camera);
@@ -529,6 +667,7 @@ const PROBES = [];
     out.push({ key: "sol:Lune", type: "moon", o: MOON });
     SMALL.forEach(o => out.push({ key: "sol:" + o.n, type: "small", o }));
     INTERSTELLAR.forEach(o => out.push({ key: "sol:" + o.n, type: "interstellar", o }));
+    MOONS.forEach(o => out.push({ key: "sol:" + o.n, type: "satellite", o }));
     SONDES.forEach(o => out.push({ key: "sol:" + o.n, type: "probe", o }));
     return out;
   };
@@ -536,15 +675,36 @@ const PROBES = [];
   // machine à remonter le temps : recalcule toutes les positions pour une date
   Solar.setTime = (ms) => {
     computePositions(ms);
+    placeTrojans(ms);
     INTERSTELLAR.forEach(o => { if (o.orbit) o.orbit.geometry.setFromPoints([mapPos(ecl2scene(hzPos(o, ms - 3652 * DAY))), mapPos(o.pos)]); if (o.orbit) o.orbit.computeLineDistances(); });
     SONDES.forEach(s => { if (s.line) { s.line.geometry.setFromPoints([new THREE.Vector3(), mapPos(s.pos)]); s.line.computeLineDistances(); } });
     Solar.applyView();
   };
+  const placeTrojans = (ms) => Solar._placeTrojans && Solar._placeTrojans(ms);
   Solar.earth = () => bodies["Terre"];
   // position héliocentrique écliptique J2000 (ua) d'une planète à une date donnée (pour « Ce soir dans le ciel »)
   Solar.helioEcl = (name, ms) => { const o = PLANETS_EL.find(p => p.n === name); return o ? helio(o, ms) : null; };
   Solar.planetNames = () => PLANETS_EL.map(p => p.n);
   Solar.fmtDist = fmtDist;
+  Solar.moons = MOONS;
+  // approche la caméra d'un astre du Système solaire (dist : distance de la caméra, en unités de carte)
+  Solar.focus = (name, dist) => {
+    const b = Solar.body(name === "Soleil" ? "Terre" : name);
+    if (!b) return;
+    const to = name === "Soleil" ? group.position.clone() : b.map;
+    stopTrip();
+    // la caméra se place du côté du Soleil, un peu de biais et au-dessus : l'astre est vu éclairé, sans le Soleil derrière lui
+    let dir;
+    if (name === "Soleil") dir = camera.position.clone().sub(controls.target).normalize();
+    else {
+      const rad = to.clone().sub(group.position).normalize(), up = new THREE.Vector3(0, 1, 0), side = rad.clone().cross(up).normalize();
+      dir = rad.multiplyScalar(-0.55).addScaledVector(side, 0.75).addScaledVector(up, 0.45).normalize();
+    }
+    camAnim = { t0: performance.now(), dur: 1400, fromT: controls.target.clone(), toT: to.clone(), fromP: camera.position.clone(), toP: to.clone().add(dir.multiplyScalar(dist)) };
+  };
+  Solar.mapPos = mapPos;
+  Solar.R = R;
+  Solar.ecl2scene = ecl2scene;
   Solar.earthLy = () => bodies["Terre"].clone().multiplyScalar(AU_LY_);
   Solar.cockpitBodies = () => {
     const out = [];
@@ -552,6 +712,7 @@ const PROBES = [];
     out.push({ name: "Lune", real: Solar.body("Lune").real, mag: 31.5, temp: 5000, kind: "satellite naturel" });
     SMALL.forEach(o => out.push({ name: o.n, real: o.pos.clone().multiplyScalar(AU_LY_), mag: o.mag, temp: o.temp, kind: o.kind, note: o.note }));
     INTERSTELLAR.forEach(o => out.push({ name: o.n, real: o.pos.clone().multiplyScalar(AU_LY_), mag: 34, temp: 8000, kind: o.kind, note: o.note }));
+    MOONS.forEach(m => out.push({ name: m.n, real: m.pos.clone().multiplyScalar(AU_LY_), mag: m.r > 1000 ? 33 : 35, temp: 5500, kind: m.kind, note: m.note }));
     SONDES.forEach(s => out.push({ name: s.n, real: s.pos.clone().multiplyScalar(AU_LY_), mag: 35, temp: 9000, kind: "sonde", note: s.note, probe: true }));
     return out;
   };
@@ -561,6 +722,8 @@ const PROBES = [];
     const o = PLANETS_EL.concat(SMALL, INTERSTELLAR, SONDES).find(x => x.n === name);
     if (name === "Lune") return { name, real: bodies["Terre"].clone().addScaledVector(moonDir(), 384400 / AU_KM).multiplyScalar(AU_LY_),
       map: MOON_MAP().add(group.position), radiusKm: 1737, kind: "satellite naturel", note: MOON.note };
+    const m = MOONS.find(x => x.n === name);
+    if (m) return { name, real: m.pos.clone().multiplyScalar(AU_LY_), map: m.mapFn().add(group.position), radiusKm: m.r, kind: m.kind, note: m.note || "", color: m.c, planet: m.p };
     if (!o || !o.pos) return null;
     const probe = SONDES.includes(o);
     return { name, real: o.pos.clone().multiplyScalar(AU_LY_), map: mapPos(o.pos).add(group.position), radiusKm: RADIUS_KM[name] || 0,
