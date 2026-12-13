@@ -45,7 +45,7 @@ Les données ajoutées en décembre 2026 (lunes, petits corps, zones, voisinage 
 - Les étoiles brillantes sans parallaxe fiable sont placées entre 800 et 3 000 années-lumière : leur direction est exacte, leur distance est une approximation
 - Ciel du soir : planètes d'après les éléments du JPL (écart inférieur à 0,1° avec JPL Horizons), Lune d'après une série simplifiée (Meeus, Schlyter), Station spatiale d'après son orbite publiée par CelesTrak et le modèle SGP4 ([satellite.js](https://github.com/shashwatak/satellite-js), licence MIT)
 - Planètes : éléments orbitaux approchés du JPL (Standish, « Keplerian Elements for Approximate Positions of the Major Planets ») ; planètes naines et comètes : éléments orbitaux publiés (JPL Small-Body Database), arrondis
-- Positions des sondes, comètes, astéroïdes et objets interstellaires : vecteurs d'état JPL Horizons au 2 décembre 2026 (`data/horizons-2026-12-02.json`), propagés par orbite képlérienne
+- Positions des sondes, comètes, astéroïdes et objets interstellaires : vecteurs d'état JPL Horizons au 2 décembre 2026 (`data/horizons-2026-12-02.json`), propagés par orbite képlérienne ; sondes en activité rafraîchies au 13 décembre 2026 (`data/horizons-2026-12-13.json`)
 - Statuts des missions vérifiés en décembre 2026 (sites NASA, ESA, JAXA, CNSA)
 - En ligne, au moment de l'ouverture d'une fiche : Wikipédia (résumé), Wikidata (CC0) et Spaceflight News API (actualités) ; ces rubriques se masquent hors connexion
 - Sondes sans vecteur Horizons : positions approchées d'après leur trajectoire publiée (NASA, ESA, JAXA, CNSA, ISRO…) ; les sondes en croisière sont marquées « ≈ » dans l'app
