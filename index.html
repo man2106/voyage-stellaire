@@ -1491,7 +1491,7 @@ function declutterLabels() {
   for (const el of labelsEl.children) {
     if (el.style.display !== "block") continue;
     const c = el.classList;
-    const rank = c.contains("sel") || c.contains("origin") || c.contains("here") || c.contains("arm") || c.contains("top") ? 0 : c.contains("zone") ? 5 : c.contains("small") ? 4 : c.contains("dim") || c.contains("con") ? 3 : c.contains("plbl") ? 1 : 2;
+    const rank = c.contains("sel") || c.contains("origin") || c.contains("here") || c.contains("top") ? 0 : c.contains("arm") ? 1 : c.contains("zone") ? 5 : c.contains("small") ? 4 : c.contains("dim") || c.contains("con") ? 3 : c.contains("plbl") ? 1 : 2;
     const w = el.textContent.length * (rank === 0 ? 7 : 5.8) + 4, x = parseFloat(el.style.left) + 8, y = parseFloat(el.style.top);
     items.push({ el, rank, x0: x, x1: x + w, y0: y - 6, y1: y + 6 });
   }
@@ -1540,15 +1540,15 @@ update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script src="solar.js?v=18"></script>
-<script src="nebulae.js?v=18"></script>
-<script src="sky.js?v=18"></script>
-<script src="info.js?v=18"></script>
-<script src="view.js?v=18"></script>
-<script src="constellations.js?v=18"></script>
-<script src="tonight.js?v=18"></script>
-<script src="timeline.js?v=18"></script>
-<script src="closeup.js?v=18"></script>
-<script src="situation.js?v=18"></script>
+<script src="solar.js?v=19"></script>
+<script src="nebulae.js?v=19"></script>
+<script src="sky.js?v=19"></script>
+<script src="info.js?v=19"></script>
+<script src="view.js?v=19"></script>
+<script src="constellations.js?v=19"></script>
+<script src="tonight.js?v=19"></script>
+<script src="timeline.js?v=19"></script>
+<script src="closeup.js?v=19"></script>
+<script src="situation.js?v=19"></script>
 </body>
 </html>

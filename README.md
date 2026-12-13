@@ -24,7 +24,7 @@ Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 - Temps de voyage sur Terre et à bord du vaisseau (dilatation du temps relativiste)
 - Animation du trajet avec compteurs en direct
 - « 📍 Où sommes-nous ? » : notre adresse dans l'Univers, de la Terre à Laniakea (Terre, Lune et espace proche, Système solaire, nuage d'Oort, nuages interstellaires locaux, Bulle locale, bras d'Orion, Voie lactée, Groupe local), chaque étape montrée sur la carte ; repère « Vous êtes ici » sur la Terre ou le Soleil
-- Autour du Soleil : le Nuage interstellaire local et le nuage G d'Alpha du Centaure, la Bulle locale, l'apex solaire ; à l'échelle de la galaxie, les bras spiraux, le bulbe et la barre, le bord du disque et notre course autour du centre (filtre « Notre place dans la galaxie »)
+- Autour du Soleil : le Nuage interstellaire local et le nuage G d'Alpha du Centaure, la Bulle locale, l'apex solaire ; à l'échelle de la galaxie, une image de la Voie lactée vue de dessus (bras bleutés, nébuleuses roses, bandes de poussière, bulbe et barre dorés), le bord du disque et notre course autour du centre, avec un fondu entre le voisinage et la galaxie entière (filtre « Notre place dans la galaxie »)
 - 20 lunes des planètes à leur position du jour (Phobos, Déimos, Io, Europe, Ganymède, Callisto, Titan, Encelade, Triton, Charon…), visibles en s'approchant de leur planète, avec leur fiche
 - Petits corps supplémentaires : Pallas, Hygie, Psyché, Hilda, troyens Hektor et Eurybate, quasi-satellite Kamoʻoalewa, centaure Chiron, Quaoar, Orcus, Varuna, Salacia, Gonggong, Leleākūhonua ; essaims des troyens de Jupiter, disque des objets épars, choc terminal et héliopause en forme de comète, nuage de Hills
 - Échelle logarithmique ou réelle, grille de distances
@@ -35,6 +35,8 @@ Carte 3D du voisinage stellaire pour préparer des voyages entre les étoiles.
 Application statique : il suffit d'ouvrir `index.html` ou de publier le dépôt avec GitHub Pages.
 
 ## Sources des données
+
+Les données ajoutées en décembre 2026 (lunes, petits corps, zones, voisinage du Soleil, Voie lactée) sont détaillées dans [data/DONNEES.md](data/DONNEES.md) : source, date, calcul et limites.
 
 - Étoiles : Yale Bright Star Catalogue (Hoffleit et Warren, 1991, via NASA HEASARC) et Yale General Catalogue of Trigonometric Stellar Parallaxes (van Altena, Lee et Hoffleit, 1995, via le service VizieR du CDS)
 - Objets du ciel profond et distances des galaxies : Wikidata (CC0)
