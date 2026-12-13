@@ -387,6 +387,26 @@
   .ttabs { margin-top: 10px; }
   #tonight .seg .chip.on { background: rgba(127,178,255,0.2); color: var(--text); }
   #tonight .seg .chip { font-size: 12.5px; background: rgba(255,255,255,0.04); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  /* où sommes-nous ? */
+  #where { position: fixed; right: 16px; top: calc(56px + env(safe-area-inset-top)); bottom: 16px; width: 380px; max-width: calc(100vw - 32px); z-index: 29;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 16px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 16px 50px rgba(0,0,0,0.45); display: flex; flex-direction: column; }
+  #where[hidden] { display: none; }
+  #where .ix { position: absolute; right: 8px; top: 8px; z-index: 2; }
+  #whBody { overflow-y: auto; padding: 4px 18px 18px; font-size: 13px; line-height: 1.45; overscroll-behavior: contain; }
+  #whBody .whintro { color: var(--muted); font-size: 12.5px; margin: 4px 0 8px; }
+  #whBody .whrow b { font-weight: 600; font-size: 13.5px; }
+  #whBody .whrow small { margin-top: 2px; line-height: 1.4; font-size: 11.5px; }
+  #whBody .whrow .od { color: var(--accent); padding-top: 2px; }
+  #whBody .whrow.static { cursor: default; }
+  #whBody .src { font-size: 10.5px; color: var(--muted); margin-top: 12px; }
+  @media (max-width: 640px) { #where { left: 8px; right: 8px; width: auto; max-width: none; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); height: 70vh; } }
+  .lbl.here { color: #7fffd0; font-weight: 700; font-size: 12px; transform: translate(-50%, -50%); text-shadow: 0 0 6px #000, 0 0 2px #000; }
+  .lbl.sit { color: rgba(170,200,255,0.6); font-size: 10px; letter-spacing: 0.06em; }
+  .lbl.sit.arm { color: rgba(170,190,255,0.7); text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.1em; }
+  .lbl.sit.local { color: rgba(140,240,210,0.85); }
+  .lbl.sit.gc { color: #ffe0b0; font-size: 11px; }
+  .lbl.sit.motion { color: rgba(255,220,140,0.75); }
   .orow.wrap { align-items: flex-start; }
   .orow.wrap .on small { white-space: normal; }
   .orow .aicon { flex: 0 0 22px; font-size: 16px; line-height: 20px; text-align: center; }
@@ -440,6 +460,7 @@
     <button class="chip" id="btnSearch" title="Chercher un astre, une comète, une sonde… (touche /)" aria-label="Chercher">🔍<span class="lbltxt"> Chercher</span></button>
     <button class="chip" id="btnTonight" title="Ce qui est visible dans le ciel ce soir, depuis chez vous">🌙<span class="lbltxt"> Ce soir</span></button>
     <button class="chip" id="btnTime" title="Machine à remonter le temps : la carte à une autre date, de 1957 à 2100">🕰<span class="lbltxt"> Date</span></button>
+    <button class="chip" id="btnWhere" title="Où sommes-nous ? Notre adresse dans l'Univers, de la Terre à la Voie lactée">📍<span class="lbltxt"> Où sommes-nous ?</span></button>
     <button class="chip" id="btnProbes" title="Système solaire, sondes et comètes">☀︎<span class="lbltxt"> Système solaire</span></button>
     <button class="chip on" id="btnQuality" title="Qualité d'image">HD</button>
   </div>
@@ -459,6 +480,11 @@
   <div class="tnhead"><div class="ikind">Ce soir dans le ciel</div><h2>Que voir ce soir ?</h2>
     <div class="seg ttabs" role="tablist"><button class="chip on" data-tt="nuit">🌙 Cette nuit</button><button class="chip" data-tt="agenda">📅 Agenda du ciel</button></div></div>
   <div id="tnBody"></div>
+</aside>
+<aside id="where" hidden aria-label="Où sommes-nous ?">
+  <button class="ix" id="whClose" aria-label="Fermer">✕</button>
+  <div class="tnhead"><div class="ikind">Notre situation</div><h2>Où sommes-nous ?</h2></div>
+  <div id="whBody"></div>
 </aside>
 <aside id="info" hidden>
   <button class="ix" id="infoClose" aria-label="Fermer la fiche">✕</button>
@@ -853,7 +879,7 @@ let logScale = true;
 
 // ---------- Filtres d'affichage (réglés dans l'onglet « Affichage », voir view.js) ----------
 const VIEW_DEFAULT = {
-  cat: { proches: 1, catalogue: 1, ciel: 1, voie: 1, constellations: 1, planetes: 1, naines: 1, cometes: 1, interstellaires: 1, sondes: 1, orbites: 1, ceintures: 1 },
+  cat: { proches: 1, catalogue: 1, ciel: 1, voie: 1, constellations: 1, planetes: 1, naines: 1, cometes: 1, interstellaires: 1, sondes: 1, orbites: 1, ceintures: 1, situation: 1 },
   cls: "OBAFGKM", dso: { galaxie: 1, nebuleuse: 1, amas: 1 }, ag: { NASA: 1, ESA: 1, Chine: 1, Japon: 1, Inde: 1, Autres: 1 },
   maxLy: Infinity, mag: 99, planetsOnly: false, labels: "essentiels",
 };
@@ -1100,6 +1126,7 @@ function fillPickers() {
     if (window.Solar && Solar.ready) {
       const objs = Solar.objects();
       grp("Système solaire", objs.filter(x => x.type === "planet" || x.type === "moon").map(x => [x.key, x.o.n]));
+      grp("Lunes des planètes", objs.filter(x => x.type === "satellite").map(x => [x.key, `${x.o.n} (${x.o.p})`]));
       grp("Comètes, astéroïdes, planètes naines", objs.filter(x => x.type === "small" || x.type === "interstellar").map(x => [x.key, x.o.n]));
       grp("Sondes", objs.filter(x => x.type === "probe").map(x => [x.key, x.o.n]));
     }
@@ -1464,7 +1491,7 @@ function declutterLabels() {
   for (const el of labelsEl.children) {
     if (el.style.display !== "block") continue;
     const c = el.classList;
-    const rank = c.contains("sel") || c.contains("origin") ? 0 : c.contains("zone") ? 5 : c.contains("small") ? 4 : c.contains("dim") || c.contains("con") ? 3 : c.contains("plbl") ? 1 : 2;
+    const rank = c.contains("sel") || c.contains("origin") || c.contains("here") || c.contains("arm") || c.contains("top") ? 0 : c.contains("zone") ? 5 : c.contains("small") ? 4 : c.contains("dim") || c.contains("con") ? 3 : c.contains("plbl") ? 1 : 2;
     const w = el.textContent.length * (rank === 0 ? 7 : 5.8) + 4, x = parseFloat(el.style.left) + 8, y = parseFloat(el.style.top);
     items.push({ el, rank, x0: x, x1: x + w, y0: y - 6, y1: y + 6 });
   }
@@ -1513,14 +1540,15 @@ update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script src="solar.js?v=17"></script>
-<script src="nebulae.js?v=17"></script>
-<script src="sky.js?v=17"></script>
-<script src="info.js?v=17"></script>
-<script src="view.js?v=17"></script>
-<script src="constellations.js?v=17"></script>
-<script src="tonight.js?v=17"></script>
-<script src="timeline.js?v=17"></script>
-<script src="closeup.js?v=17"></script>
+<script src="solar.js?v=18"></script>
+<script src="nebulae.js?v=18"></script>
+<script src="sky.js?v=18"></script>
+<script src="info.js?v=18"></script>
+<script src="view.js?v=18"></script>
+<script src="constellations.js?v=18"></script>
+<script src="tonight.js?v=18"></script>
+<script src="timeline.js?v=18"></script>
+<script src="closeup.js?v=18"></script>
+<script src="situation.js?v=18"></script>
 </body>
 </html>

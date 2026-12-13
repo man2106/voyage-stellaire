@@ -37,15 +37,16 @@
       ["ciel", "Ciel profond", "nébuleuses, amas et galaxies", 0xff8fb0],
       ["voie", "Voie lactée", "la bande lumineuse en arrière-plan", 0x8f9fd8],
       ["constellations", "Constellations", "les 88 figures du ciel ; dans le cockpit, elles se déforment", 0x6f8fd8],
+      ["situation", "Notre place dans la galaxie", "nuages interstellaires, bulle locale, bras spiraux, centre galactique", 0x7fd8c8],
     ] },
     { g: "Système solaire", note: "visible en vue rapprochée du Soleil", items: [
-      ["planetes", "Planètes et Lune", "", 0xd9b37a],
+      ["planetes", "Planètes et lunes", "la Lune et 20 lunes des planètes, visibles de près", 0xd9b37a],
       ["naines", "Planètes naines et astéroïdes", "Pluton, Cérès, Apophis…", 0xa08a7a],
       ["cometes", "Comètes", "Halley, 67P, Encke…", 0x7fc8e8],
       ["interstellaires", "Visiteurs interstellaires", "ʻOumuamua, Borissov, 3I/ATLAS", 0xffb0e0],
       ["sondes", "Sondes spatiales", "missions en activité", 0x9ff0c8],
       ["orbites", "Orbites et trajectoires", "", 0x6f7fb8],
-      ["ceintures", "Ceintures et zones", "astéroïdes, Kuiper, héliopause, Oort", 0x8aa0c8],
+      ["ceintures", "Ceintures et zones", "astéroïdes, troyens, Kuiper, disque épars, héliosphère, Oort", 0x8aa0c8],
     ] },
   ];
   const CLS = [["O", "bleues", "très chaudes, plus de 30 000 °C", 0x9bb0ff], ["B", "bleu-blanc", "10 000 à 30 000 °C", 0xaabfff],
@@ -182,7 +183,7 @@
     if (window.Solar && Solar.ready) {
       const objs = Solar.objects();
       const n = (f) => objs.filter(x => f(x) && Solar.shown(x.o)).length;
-      c.planetes = n(x => x.type === "planet" || x.type === "moon");
+      c.planetes = n(x => x.type === "planet" || x.type === "moon" || x.type === "satellite");
       c.naines = n(x => x.type === "small" && x.o.kind !== "comète");
       c.cometes = n(x => x.type === "small" && x.o.kind === "comète");
       c.interstellaires = n(x => x.type === "interstellar");
@@ -225,8 +226,10 @@
         const objs = Solar.objects();
         const keep = (x) => { if (!match(x.o.n + " " + (x.o.en || "") + " " + (x.o.kind || "") + " " + (x.o.ag || ""))) return false; if (!Solar.shown(x.o)) { hidden++; return false; } return true; };
         const body = (x, color) => row(x.key, x.o.n, (x.o.kind || "planète") + (x.o.note ? " · " + x.o.note : ""), `${fmtNum(x.o.pos.length(), x.o.pos.length() < 10 ? 2 : 1)} ua`, "du Soleil", color);
-        group("Planètes et Lune", objs.filter(x => (x.type === "planet" || x.type === "moon") && keep(x)).map(x => x.type === "moon"
+        group("Planètes et la Lune", objs.filter(x => (x.type === "planet" || x.type === "moon") && keep(x)).map(x => x.type === "moon"
           ? row(x.key, x.o.n, "satellite de la Terre", "384 400 km", "de la Terre", "#dddddd") : body(x, hex(x.o.c || 0xd9b37a))));
+        group("Lunes des planètes", objs.filter(x => x.type === "satellite" && keep(x)).map(x =>
+          row(x.key, x.o.n, x.o.kind + (x.o.note ? " · " + x.o.note : ""), `${fmtNum(Math.round(x.o.fromPlanet / 1000) * 1000)} km`, "de sa planète", "#c8ccd8")));
         group("Planètes naines et astéroïdes", objs.filter(x => x.type === "small" && x.o.kind !== "comète" && keep(x)).sort((a, b) => a.o.pos.length() - b.o.pos.length()).map(x => body(x, hex(x.o.c || 0xa08a7a))));
         group("Comètes", objs.filter(x => x.type === "small" && x.o.kind === "comète" && keep(x)).sort((a, b) => a.o.pos.length() - b.o.pos.length()).map(x => body(x, "#7fc8e8")));
         group("Visiteurs interstellaires", objs.filter(x => x.type === "interstellar" && keep(x)).map(x => body(x, "#ffb0e0")));
