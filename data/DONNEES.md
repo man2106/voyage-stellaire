@@ -78,23 +78,23 @@ Ces structures sont placées dans le même repère que les étoiles (échelle lo
 
 | | |
 |---|---|
-| Bras spiraux | modèle de Reid et al. (*ApJ* 885, 2019), tiré de parallaxes de masers : spirales logarithmiques avec un coude. Bras d'Orion (le nôtre), Persée, Sagittaire-Carène, Écu-Croix-Centaure, Règle et bras extérieur |
+| Bras spiraux | quatre grands bras en spirales logarithmiques symétriques (pas de 12,5°), calés sur les rayons mesurés par Reid et al. (*ApJ* 885, 2019) au niveau du Soleil : Persée, Sagittaire-Carène, Écu-Croix-Centaure, Règle (qui devient le bras extérieur un tour plus loin). Le bras d'Orion, le nôtre, suit directement le modèle de Reid (pas de 11,4°) |
 | Distance du centre | 8,178 kpc, soit 26 673 al (collaboration GRAVITY, 2019) |
 | Bulbe et barre | environ 5 kpc de long, inclinée d'environ 30° sur la direction du Soleil (valeur moyenne de la littérature) |
 | Disque | profil de lumière exponentiel (longueur d'échelle d'environ 2,6 kpc), environ 100 000 al de diamètre |
 | Notre course | vers le Cygne (longitude galactique 90°), à environ 230 km/s, un tour en environ 230 millions d'années |
 
-**Image de la galaxie (version 19).** Une image vue de dessus est calculée au démarrage dans un canevas de 2 048 × 2 048 pixels, à partir du même modèle de bras. Elle contient :
-- le disque, qui pâlit vers l'extérieur ;
-- les bras, bleutés par les étoiles jeunes ;
-- des nébuleuses roses, régions où naissent les étoiles, placées au hasard le long des bras ;
-- des bandes sombres de poussière sur le bord intérieur des bras ;
-- le bulbe et la barre, dorés par les vieilles étoiles.
+**Image de la galaxie (version 20).** La galaxie est peinte en temps réel par un shader (programme exécuté par la carte graphique), inspiré de l'illustration de la Voie lactée de NASA/JPL-Caltech (R. Hurt). Elle contient :
+- la barre et le bulbe, dorés par les vieilles étoiles, entourés de l'anneau des bras de 3 kpc ;
+- le disque, qui pâlit vers l'extérieur, et une lueur diffuse entre les bras, striée d'éperons ;
+- les bras, bleutés par les étoiles jeunes, ondulés et grumeleux grâce à un bruit fractal ;
+- des bandes sombres de poussière sur le bord intérieur des bras, et des filaments diffus ;
+- des nébuleuses roses (régions où naissent les étoiles) et des amas bleus le long des bras.
 
-Des points en relief, dispersés de part et d'autre du plan, donnent de l'épaisseur au disque.
+L'image est empilée sur sept couches, de −0,5 à +0,5 kpc autour du plan : vue de profil, le disque a une épaisseur, plus grande pour le bulbe que pour les bras.
 
 **Limites.**
 - La face cachée de la galaxie, derrière le centre, n'est pas mesurée : les bras y sont prolongés.
-- Les nébuleuses et les bandes de poussière de l'image sont décoratives : elles ne sont pas à leur vraie place.
+- Les quatre bras symétriques sont une simplification : les mesures montrent des bras irréguliers, avec des coudes. Les nébuleuses, les amas, les éperons et les bandes de poussière de l'image sont décoratifs : ils ne sont pas à leur vraie place.
 - **Échelle :** la galaxie entière est dessinée à l'échelle réelle, réduite pour que son centre tombe sur le « Centre galactique » de la carte. Les étoiles de la carte restent à l'échelle compressée : une étoile lointaine n'est donc pas forcément sur le bras où elle se trouve en réalité. En « Échelle réelle », tout coïncide.
 - De près, l'app montre le voisinage ; de loin, la galaxie entière. Le passage de l'un à l'autre est progressif.
