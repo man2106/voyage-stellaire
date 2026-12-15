@@ -7,6 +7,7 @@
   const AU = 63241.077; // ua par année-lumière
   const LY_KM = 9.4607e12;
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const cap = (t) => t ? t[0].toUpperCase() + t.slice(1) : "";
   const norm = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   const fmtDate = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : `${d.getUTCDate() === 1 ? "1er" : d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
@@ -41,6 +42,7 @@
     if (window.Solar && Solar.ready) Solar.objects().forEach(x => {
       const o = x.o;
       if (o.n === "Soleil") return;
+      if (!o.note && window.Desc && Desc.sol[o.n]) o.note = Desc.sol[o.n];
       const grp = x.type === "probe" ? "Sondes" : x.type === "planet" || x.type === "moon" || x.type === "satellite" ? "Système solaire" : "Petits corps";
       add({ key: x.key, name: o.n, kind: x.type === "probe" ? "sonde spatiale" : o.kind || (x.type === "planet" ? "planète" : ""), group: grp, sol: o, type: x.type,
         sub: x.type === "probe" ? (o.grp || "") : x.type === "satellite" ? o.kind : `${fmtNum(o.pos.length(), o.pos.length() < 10 ? 2 : 1)} ua du Soleil`, rank: 1, alias: o.en });
@@ -51,6 +53,8 @@
       Sky.dsoList.forEach((o, i) => { if (!o.app && !o.milky) add({ key: "dso:" + i, name: o.name, kind: o.kind, group: "Ciel profond", dso: o, sub: `${fmtLy(o.ly)} al`, rank: 3 }); });
       Sky.catalog.forEach((c, i) => { if (c.name && !c.app && !c.sun) add({ key: "cat:" + i, name: c.name, kind: "étoile", group: "Étoiles", cat: c, sub: `${fmtLy(c.ly)} al${c.far ? " (estimée)" : ""}`, rank: 4 }); });
     }
+    if (window.Desc) Desc.places.forEach(p => add({ key: "lieu:" + p.name, name: p.name.replace(/ \(.*km\/s\)$/, ""), alias: p.name, kind: p.kind, group: "Repères", place: p,
+      sub: p.sol ? "Système solaire" : "Voisinage du Soleil et galaxie", rank: 2 }));
     if (window.Const && Const.ready) Const.list.forEach(c => add({ key: "con:" + c.id, name: c.fr, alias: c.la + " " + c.id, kind: "constellation", group: "Constellations", con: c, sub: c.la, rank: 2 }));
     STARS.forEach((s, i) => { if (s.label) s.label.dataset.key = "star:" + i; });
   }
@@ -119,21 +123,33 @@
     const el = e.target.closest(".orow[data-key]");
     if (el) Info.open(el.dataset.key, true);
   });
-  // clic sur la carte : étoile de l'app (gérée aussi comme destination), sinon étoile du catalogue ou objet du ciel profond
+  // clic sur la carte : l'objet le plus proche du point touché, à l'écran. On compare les étoiles de l'app et
+  // tous les objets dont le nom est affiché (planètes, lunes, sondes, exoplanètes, repères…), dont l'étiquette
+  // est ancrée sur l'objet lui-même ; à défaut, une étoile du catalogue ou un objet du ciel profond.
   let down = null;
   renderer.domElement.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; });
   renderer.domElement.addEventListener("pointerup", e => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
     if (window.Sky && Sky.cockpit) return;
+    if (!REG.size) buildRegistry();
     const v = new THREE.Vector3();
     const near = (p, max) => { v.copy(p).project(camera); if (v.z > 1) return Infinity; const d = Math.hypot((v.x + 1) / 2 * innerWidth - e.clientX, (1 - v.y) / 2 * innerHeight - e.clientY); return d < max ? d : Infinity; };
     let best = null, bestD = Infinity;
-    STARS.forEach((s, i) => { if (!starShown(i)) return; const d = near(s.pos, 28); if (d < bestD) { bestD = d; best = "star:" + i; } });
-    if (!best && window.Sky && Sky.ready) {
-      Sky.dsoList.forEach((o, i) => { if (o.milky || o.app || !o.sprite.visible) return; const d = near(o.sprite.position, 22); if (d < bestD) { bestD = d; best = "dso:" + i; } });
-      Sky.catalog.forEach((c, i) => { if (!c.name || c.app || c.sun || !Sky.catShown(c)) return; const d = near(scenePos(c.real), 14); if (d < bestD) { bestD = d; best = "cat:" + i; } });
+    const consider = (key, d) => { if (d < bestD && REG.has(key)) { bestD = d; best = key; } };
+    STARS.forEach((s, i) => { if (starShown(i)) consider("star:" + i, near(s.pos, 28)); });
+    for (const el of document.getElementById("labels").children) {
+      const key = el.dataset.key;
+      if (!key || el.style.display !== "block" || el.style.visibility === "hidden" || el.classList.contains("here") || el.classList.contains("con")) continue;
+      const d = Math.hypot(parseFloat(el.style.left) - e.clientX, parseFloat(el.style.top) - e.clientY);
+      if (d < 20) consider(key, d * 0.8); // un objet nommé passe devant une étoile lointaine voisine
     }
-    if (best) Info.open(best);
+    if (!best && window.Sky && Sky.ready) {
+      Sky.dsoList.forEach((o, i) => { if (o.milky || o.app || !o.sprite.visible) return; consider("dso:" + i, near(o.sprite.position, 22)); });
+      Sky.catalog.forEach((c, i) => { if (!c.name || c.app || c.sun || !Sky.catShown(c)) return; consider("cat:" + i, near(scenePos(c.real), 14)); });
+    }
+    if (!best) return;
+    if (best.startsWith("star:")) setDest(+best.slice(5)); // une étoile de l'app devient aussi la destination du voyage
+    Info.open(best);
   });
 
   // ---------- Panneau ----------
@@ -220,8 +236,10 @@
       wiki = p.n; hint = "exoplanète";
       sub = `Planète de ${esc(s.n)}, à ${fmtLy(s.d)} al`;
       facts.push(["Étoile", s.n], ["Distance au Soleil", `${fmtLy(s.d)} années-lumière`], ["Distance à son étoile", `${fmtNum(p.a, 3)} ua (${fmtKm(p.a * 1.496e8)})`],
-        ["Année (période orbitale)", p.per < 1000 ? `${fmtNum(p.per, 2)} jours` : `${fmtNum(p.per / 365.25, 1)} ans`], ["Masse", `${fmtNum(p.m, 2)} fois la Terre`], ["Type", PLANET_KIND[p.k] ? PLANET_KIND[p.k].n || p.k : p.k]);
+        ["Année (période orbitale)", p.per < 1000 ? `${fmtNum(p.per, 2)} jours` : `${fmtNum(p.per / 365.25, 1)} ans`], ["Type", PLANET_KIND[p.k] ? PLANET_KIND[p.k].n || p.k : p.k]);
+      if (p.m) facts.push(["Masse", `${fmtNum(p.m, 2)} fois la Terre`]);
       if (p.r) facts.push(["Rayon", `${fmtNum(p.r, 2)} fois la Terre`]);
+      if (window.Desc) note = esc(Desc.exo(s, p));
       if (p.hz) facts.push(["Zone habitable", "oui : de l'eau liquide pourrait exister en surface"]);
       src = "NASA Exoplanet Archive";
       links.push(["NASA Exoplanet Archive", "https://exoplanetarchive.ipac.caltech.edu/", "catalogue officiel des exoplanètes"],
@@ -233,6 +251,7 @@
       wiki = c.fr + " (constellation)"; hint = "constellation";
       sub = `Constellation · en latin ${esc(c.la)}`;
       note = Const.note(c);
+      if (!note) note = `Une des 88 constellations officielles.`;
       const br = Const.brightest(c);
       facts.push(["Nom latin", c.la], ["Génitif (pour nommer ses étoiles)", c.gen ? `${c.gen} (ex. Alpha ${c.gen})` : "—"], ["Abréviation officielle", c.id]);
       if (br.length) facts.push(["Étoiles principales", br.slice(0, 5).map(x => `${x.s.name} (mag. ${fmtNum(x.m, 1)}, ${fmtLy(x.s.ly)} al)`).join(", ")]);
@@ -254,6 +273,7 @@
       sub = `${esc(o.kind)} · ${fmtLy(o.ly)} al`;
       facts.push(["Type", o.kind], ["Distance", `${fmtLy(o.ly)} années-lumière`], ["Diamètre (estimé)", `${fmtLy(o.size)} années-lumière`], ["La lumière que vous voyez est partie il y a", `${fmtLy(o.ly)} ans`]);
       src = "catalogue de Messier, distances Wikidata";
+      if (window.Desc) note = esc(Desc.dso(o));
       const m = /\((M ?\d+)\)/.exec(o.name) || /^(M ?\d+)$/.exec(o.name);
       const ra = Math.atan2(-o.dir.z, o.dir.x) * 180 / Math.PI, dec = Math.asin(o.dir.y) * 180 / Math.PI;
       links.push(["Fiche SIMBAD (CDS, Strasbourg)", m ? `https://simbad.cds.unistra.fr/simbad/sim-id?Ident=${encodeURIComponent(m[1].replace(" ", ""))}` : simbadCoo((ra + 360) % 360, dec), "base de données professionnelle des astronomes"]);
@@ -270,9 +290,22 @@
       if (!c.far) facts.push(["Magnitude absolue", fmtNum(c.M, 2)]);
       facts.push(["Température de surface (estimée)", `${fmtSci(Math.round(Sky.bvToTemp(c.bv) / 10) * 10)} K`], ["Ascension droite", raStr(c.ra / 15)], ["Déclinaison", decStr(c.dec)]);
       src = "Yale Bright Star Catalogue et catalogue de parallaxes de Yale";
+      if (window.Desc) note = esc(Desc.star(c));
       links.push(["Fiche SIMBAD (CDS, Strasbourg)", simbadCoo(c.ra, c.dec), "base de données professionnelle des astronomes"]);
       focus = () => focusOn(scenePos(c.real), 10);
       actions.push(["Voir sur la carte", focus]);
+    } else if (it.key.startsWith("lieu:")) {
+      const p = it.place;
+      wiki = p.wiki; hint = p.kind;
+      sub = esc(cap(p.kind));
+      note = esc(p.note);
+      p.facts.forEach(f => facts.push([f[0], esc(f[1])]));
+      if (p.sol) {
+        focus = () => { stopTrip(); viewSystem(0, 6.5); };
+        if (!VIEW.cat.ceintures) actions.push(["Afficher les zones du Système solaire", () => { VIEW.cat.ceintures = 1; if (window.View) View.apply(); }]);
+        actions.push(["Voir dans le système solaire", focus]);
+      } else if (window.Situation && Situation.open) actions.push(["📍 Où sommes-nous ?", () => Situation.open()]);
+      if (p.name === "Voie lactée") links.push(["La Voie lactée (NASA)", "https://science.nasa.gov/resource/the-milky-way-galaxy/", "illustration et explications"]);
     } else if (it.key.startsWith("sol:")) {
       const o = it.sol, r = o.pos.length();
       wiki = o.wiki || o.n; news = o.en === "" ? null : (o.en || o.n);

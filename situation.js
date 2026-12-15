@@ -259,6 +259,7 @@
   function lbl(text, real, show, cls = "", mode = "loc") {
     const el = document.createElement("div");
     el.className = "lbl sit " + cls; el.textContent = text; el.style.display = "none";
+    el.dataset.key = "lieu:" + text; // fiche « repère » (descriptions.js)
     labelsEl.appendChild(el);
     const z = { el, real, show, mode }; labels.push(z); return z;
   }
@@ -274,7 +275,7 @@
   lbl("Notre course autour de la galaxie (230 km/s)", gal(90, 0, 15000), near(GAL_D, 4000), "motion", "gal");
   lbl("Apex solaire : vers Hercule (20 km/s)", APEX.clone().multiplyScalar(60), near(30, 400), "motion");
   const here = document.createElement("div");
-  here.className = "lbl here"; here.textContent = "📍 Vous êtes ici"; here.style.display = "none";
+  here.className = "lbl here"; here.textContent = "📍 Vous êtes ici"; here.style.display = "none"; here.dataset.key = "lieu:Vous êtes ici";
   labelsEl.appendChild(here);
 
   relayout();
