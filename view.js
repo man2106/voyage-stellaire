@@ -201,7 +201,7 @@
 
   // ---------- Onglet « Objets » ----------
   const pl = panes.list;
-  const SCOPES = [["sol", "Système solaire"], ["stars", "Étoiles"], ["dso", "Ciel profond"], ["exo", "Exoplanètes"]];
+  const SCOPES = [["sol", "Système solaire"], ["stars", "Étoiles"], ["dso", "Ciel profond"], ["exo", "Exoplanètes"], ["lieu", "Repères"]];
   let scope = store.get("vs-scope") || "sol", oq = "", limit = 150;
   pl.innerHTML = `
     <div class="osearch"><input id="oq" type="search" placeholder="Filtrer cette liste…" autocomplete="off" spellcheck="false" aria-label="Filtrer la liste"></div>
@@ -259,6 +259,11 @@
       items.sort((a, b) => a.d - b.d);
       DSO.forEach(f => group(f[1], items.filter(x => x.fam === f[0]).map(x => x.html)));
       note = "Distances : Wikidata et catalogue Messier. Les tailles sont réelles en vue cockpit.";
+    } else if (scope === "lieu") {
+      const P = (window.Desc && Desc.places) || [], pr = (x) => row("lieu:" + x.name, x.name.replace(/ \(.*km\/s\)$/, ""), x.kind, "", "", x.sol ? "#a8b8d8" : "#9ff0d8");
+      group("Zones du Système solaire", P.filter(x => x.sol && match(x.name + " " + x.kind)).map(pr));
+      group("Voisinage du Soleil et galaxie", P.filter(x => !x.sol && match(x.name + " " + x.kind)).map(pr));
+      note = "Régions, frontières et mouvements dessinés sur la carte (zones : filtre « Ceintures et zones » ; galaxie : panneau 📍).";
     } else {
       STARS.forEach((s, i) => { const list = PLANETS[s.n]; if (!i || !list) return;
         const rows = list.map((p, k) => match(p.n + " " + s.n) ? row(`exo:${i}:${k}`, p.n, `${PLANET_KIND[p.k].n} · orbite ${fmtNum(p.a, p.a < 0.1 ? 3 : 2)} ua`, `${fmtLy(s.d)} al`, "", hex(PLANET_KIND[p.k].c), p.hz ? ' <span class="hz">zone habitable</span>' : p.cand ? ' <span class="cand">candidate</span>' : "") : null).filter(Boolean);

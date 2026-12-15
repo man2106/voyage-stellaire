@@ -381,7 +381,7 @@
       skyGroup.add(o.sprite);
       o.label = document.createElement("div");
       o.label.className = "lbl sky dso"; o.label.textContent = o.name; o.label.style.display = "none";
-      o.key = o.app ? "star:" + STARS.indexOf(o.app) : o.milky ? "" : "dso:" + list.indexOf(o);
+      o.key = o.app ? "star:" + STARS.indexOf(o.app) : o.milky ? "lieu:Voie lactée" : "dso:" + list.indexOf(o);
       if (o.key) o.label.dataset.key = o.key;
       labelsEl.appendChild(o.label);
     });

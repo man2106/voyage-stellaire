@@ -400,7 +400,7 @@ const PROBES = [];
   const tmp2 = new THREE.Vector3();
   function addLabel(text, cls) {
     const el = document.createElement("div"); el.className = "lbl " + cls; el.textContent = text; el.style.display = "none";
-    if (!cls.includes("zone")) el.dataset.key = "sol:" + text;
+    el.dataset.key = (cls.includes("zone") ? "lieu:" : "sol:") + text; // une zone a sa fiche « repère » (descriptions.js)
     labelsEl.appendChild(el); return el;
   }
   function particles(n, gen, color, size, op) {

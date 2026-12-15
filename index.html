@@ -1106,7 +1106,7 @@ function endpoint(key) {
     if (!o) return null;
     const stop = t === "dso" ? Math.max(1.5 * (o.size || 0), 3 * AU_LY) : 3 * AU_LY;
     return { key, name: o.name, host: -1, real: o.real.clone(), pos: scenePos(o.real), stop, depart: stop, kind: t === "dso" ? o.kind[0].toUpperCase() + o.kind.slice(1) : "Étoile",
-      where: `à ${fmtLy(o.ly)} al du Soleil${o.far ? " (estimée)" : ""}`, desc: o.desc || "", color: 0xdfe6ff };
+      where: `à ${fmtLy(o.ly)} al du Soleil${o.far ? " (estimée)" : ""}`, desc: o.desc || (window.Desc ? (t === "dso" ? Desc.dso(o) : Desc.star(o)) : ""), color: 0xdfe6ff };
   }
   return null;
 }
@@ -1303,6 +1303,7 @@ function buildSystem(i) {
     }
     const label = document.createElement("div");
     label.className = "lbl plbl"; label.textContent = p.n; label.style.display = "none";
+    label.dataset.key = `exo:${i}:${k}`;
     labelsEl.appendChild(label);
     return { mesh, label, p, r, w: 2 * Math.PI / (3 * Math.pow(p.per, 0.35)), phase: (seed + k * 2.3) % (Math.PI * 2) };
   });
@@ -1453,6 +1454,7 @@ const mouse = new THREE.Vector2();
 let downAt = null;
 renderer.domElement.addEventListener("pointerdown", e => { downAt = { x: e.clientX, y: e.clientY }; });
 renderer.domElement.addEventListener("pointerup", e => {
+  if (window.Info) return; // la fiche d'information gère le clic (info.js)
   if (window.Sky && Sky.cockpit) return;
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return;
   // choisir l'étoile la plus proche du point touché, à l'écran
@@ -1540,15 +1542,16 @@ update(true);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script src="solar.js?v=21"></script>
-<script src="nebulae.js?v=21"></script>
-<script src="sky.js?v=21"></script>
-<script src="info.js?v=21"></script>
-<script src="view.js?v=21"></script>
-<script src="constellations.js?v=21"></script>
-<script src="tonight.js?v=21"></script>
-<script src="timeline.js?v=21"></script>
-<script src="closeup.js?v=21"></script>
-<script src="situation.js?v=21"></script>
+<script src="solar.js?v=22"></script>
+<script src="nebulae.js?v=22"></script>
+<script src="sky.js?v=22"></script>
+<script src="descriptions.js?v=22"></script>
+<script src="info.js?v=22"></script>
+<script src="view.js?v=22"></script>
+<script src="constellations.js?v=22"></script>
+<script src="tonight.js?v=22"></script>
+<script src="timeline.js?v=22"></script>
+<script src="closeup.js?v=22"></script>
+<script src="situation.js?v=22"></script>
 </body>
 </html>
